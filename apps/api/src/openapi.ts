@@ -40,7 +40,7 @@ const tripRequest = {
     pickup: point,
     dropoff: point,
     riderName: { type: "string", maxLength: 40, example: "Dilini" },
-    paymentMethod: { type: "string", enum: ["cash", "card"], default: "cash", description: "Chosen before the ride; card is simulated" },
+    paymentMethod: { type: "string", enum: ["cash", "online"], default: "cash", description: "Chosen before the ride; online uses the PayHere sandbox when it is set up, otherwise it is simulated" },
     seed: { type: "integer", minimum: 0, maximum: 4294967295, description: "Replays the same simulated co-riders" },
   },
 } as const;
@@ -103,13 +103,35 @@ export const openApiDocument = {
     },
     "/api/trips/{id}/payments": {
       post: {
-        summary: "Simulated payment at drop-off with the method chosen at booking (no money moves); once per passenger",
+        summary: "Cash payment at drop-off, or simulated Online when PayHere is not set up (no money moves); once per passenger",
         parameters: [tripId],
         requestBody: { required: true, content: { "application/json": { schema: paymentRequest } } },
         responses: {
           "201": { description: "Payment recorded" },
           "404": { description: "Trip or passenger not found", content: { "application/json": { schema: error } } },
-          "409": { description: "Already paid", content: { "application/json": { schema: error } } },
+          "409": { description: "Already paid, or an Online trip that PayHere confirms", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/trips/{id}/payhere/checkout": {
+      post: {
+        summary: "Signed form fields for PayHere's sandbox checkout page, or { mode: 'simulated' } without PayHere keys",
+        parameters: [tripId],
+        responses: {
+          "200": { description: "Checkout fields (the hash is made on the server; the secret is never sent)" },
+          "404": { description: "Trip not found", content: { "application/json": { schema: error } } },
+          "409": { description: "A cash trip, or already paid", content: { "application/json": { schema: error } } },
+        },
+      },
+    },
+    "/api/payhere/notify": {
+      post: {
+        summary: "PayHere's server-to-server payment result (form-encoded). Recorded only if md5sig, status 2, amount and LKR match",
+        requestBody: { required: true, content: { "application/x-www-form-urlencoded": { schema: { type: "object" } } } },
+        responses: {
+          "200": { description: "Handled; recorded is false for a repeat or a non-success status" },
+          "400": { description: "Bad signature, amount or currency", content: { "application/json": { schema: error } } },
+          "404": { description: "PayHere not set up, or trip not found", content: { "application/json": { schema: error } } },
         },
       },
     },

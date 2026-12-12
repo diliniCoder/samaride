@@ -125,20 +125,20 @@ describe("ride flow API", () => {
   });
 
   it("takes one simulated payment per passenger, for the settled amount, with the method chosen at booking", async () => {
-    const { trip } = await book({ seed: 7, paymentMethod: "card" });
+    const { trip } = await book({ seed: 7, paymentMethod: "online" });
     const me = trip!.pool.settlement[0]!;
     const pay = (passengerId: string) => post(`/api/trips/${trip!.id}/payments`, { passengerId });
 
     const first = await pay(me.passengerId);
     expect(first.status).toBe(201);
     const { payment } = (await first.json()) as { payment: { amount: number; method: string } };
-    expect(payment).toMatchObject({ amount: me.pays, method: "card" }); // the method chosen at booking
+    expect(payment).toMatchObject({ amount: me.pays, method: "online", provider: "simulated" }); // the method chosen at booking
     expect((await pay(me.passengerId)).status).toBe(409);
     expect((await pay("00000000-0000-4000-8000-000000000000")).status).toBe(404);
     expect((await pay("not-an-id")).status).toBe(400);
 
     const again = (await (await fetch(`${base}/api/trips/${trip!.id}`)).json()) as { trip: TripBody };
-    expect(again.trip.payments).toEqual([expect.objectContaining({ passengerId: me.passengerId, method: "card", amount: me.pays })]);
+    expect(again.trip.payments).toEqual([expect.objectContaining({ passengerId: me.passengerId, method: "online", amount: me.pays })]);
   });
 
   it("returns 404 for unknown or malformed trip ids", async () => {

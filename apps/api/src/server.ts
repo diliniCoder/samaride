@@ -3,7 +3,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import swaggerUi from "swagger-ui-express";
 import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, payHereConfig } from "./config.js";
 import { openApiDocument } from "./openapi.js";
 import { MemoryRideRepository, MemoryTripRepository, type RideRepository, type TripRepository } from "./repository.js";
 import { estimateRouter, osrmRouter } from "./routing.js";
@@ -24,11 +24,14 @@ async function repositories(): Promise<{ rides: RideRepository; trips: TripRepos
 }
 
 const { rides, trips } = await repositories();
+const payhere = payHereConfig(config);
+console.log(payhere ? "Online payment: PayHere sandbox" : "Online payment: simulated (PayHere keys not set)");
 
 const app = createApp({
   router: config.ROUTING === "osrm" ? osrmRouter(config.OSRM_URL, config.OSRM_TIMEOUT_MS) : estimateRouter,
   rides,
   trips,
+  payhere,
   corsOrigins: config.CORS_ORIGIN.split(",").map((o) => o.trim()),
   middleware: [
     helmet(),

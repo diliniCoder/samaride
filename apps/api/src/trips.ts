@@ -17,13 +17,17 @@ export interface TripPoint extends LatLng {
   label?: string;
 }
 
-export type PaymentMethod = "cash" | "card";
+export type PaymentMethod = "cash" | "online";
 
 export interface TripPayment {
   passengerId: string;
   method: PaymentMethod;
   amount: number;
   paidAt: string;
+  /** "payhere" when PayHere's sandbox confirmed it; "simulated" otherwise (cash, or Online without keys). */
+  provider: "simulated" | "payhere";
+  /** PayHere's payment id, when it came from PayHere. */
+  reference?: string;
 }
 
 /** A booked ride: the rider who booked, any simulated co-riders who joined, and the fares. */

@@ -58,8 +58,8 @@ export const TripRequestSchema = z
     pickup: PointSchema,
     dropoff: PointSchema,
     riderName: z.string().trim().min(1, "Please enter your name").max(40),
-    /** Chosen before the ride, as in ride apps: cash to the driver, or a (simulated) card charged at drop-off. */
-    paymentMethod: z.enum(["cash", "card"]).default("cash"),
+    /** Chosen before the ride, as in ride apps: cash to the driver, or Online (PayHere sandbox) at drop-off. */
+    paymentMethod: z.enum(["cash", "online"]).default("cash"),
     /** Optional: replays the same simulated co-riders (used by tests and the evaluation). */
     seed: z.number().int().min(0).max(2 ** 32 - 1).optional(),
   })
@@ -71,4 +71,17 @@ export const TripIdSchema = z.string().uuid("Not a valid trip id");
 
 export const PaymentRequestSchema = z.object({
   passengerId: z.string().uuid("Not a valid passenger id"),
+});
+
+/** What PayHere posts to notify_url (application/x-www-form-urlencoded). Extra fields are ignored. */
+export const PayHereNotificationSchema = z.object({
+  merchant_id: z.string().max(64),
+  order_id: z.string().max(64),
+  payment_id: z.string().max(64).optional(),
+  payhere_amount: z.string().max(32),
+  payhere_currency: z.string().max(8),
+  status_code: z.string().max(4),
+  md5sig: z.string().max(64),
+  method: z.string().max(32).optional(),
+  status_message: z.string().max(256).optional(),
 });

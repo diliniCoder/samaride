@@ -6,6 +6,7 @@ import { api, ApiError, type Trip } from "../lib/api";
 import { saveRide, summarise } from "../lib/history";
 import { km, lkr, riderColour } from "../lib/format";
 import { navigate } from "../lib/router";
+import { payHereResult, submitCheckout, waitForPayment, type PayHereResult } from "../lib/payhere";
 import { myLegs, myStops, mySettlement, onBoardAfter, passengerName, positionAt, stopLabel, tripEvents, type TripEvent } from "../lib/trip";
 import { useVehicles } from "../lib/useVehicles";
 
@@ -54,7 +55,9 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
   const paid = trip.payments.find((p) => p.passengerId === trip.riderId);
   const events = useMemo(() => tripEvents(trip), [trip]);
 
-  const [phase, setPhase] = useState<Phase>(paid ? "receipt" : "driver");
+  // Back from PayHere's checkout page: go straight to paying at the drop-off.
+  const [fromPayHere] = useState<PayHereResult>(() => payHereResult(window.location.search));
+  const [phase, setPhase] = useState<Phase>(paid ? "receipt" : fromPayHere ? "pay" : "driver");
   // Keep this ride in "Your rides" on this device (also when opened from a link).
   useEffect(() => {
     saveRide(summarise(trip));
@@ -151,7 +154,17 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
             onSkip={skipToMyStop}
           />
         )}
-        {phase === "pay" && <PayCard trip={trip} onPaid={(t) => (onPaid(t), setPhase("receipt"))} />}
+        {phase === "pay" && (
+          <PayCard
+            trip={trip}
+            fromPayHere={fromPayHere}
+            onPaid={(t) => {
+              if (fromPayHere) window.history.replaceState(null, "", `/trip/${t.id}`); // drop ?payhere= from the address
+              onPaid(t);
+              setPhase("receipt");
+            }}
+          />
+        )}
         {phase === "receipt" && <ReceiptCard trip={trip} vehicleLabel={vehicleLabel} />}
 
         {(phase === "riding" || phase === "pay") && seen.length > 0 && (
@@ -247,7 +260,7 @@ function RidingCard(props: {
         </p>
       )}
 
-      <p className="mt-1 text-sm text-slate-600">{trip.paymentMethod === "cash" ? "Paying cash to the driver at your stop" : "Your card is charged at your stop (demo)"}</p>
+      <p className="mt-1 text-sm text-slate-600">{trip.paymentMethod === "cash" ? "Paying cash to the driver at your stop" : "Paying online at your stop (PayHere test mode)"}</p>
 
       <ol className="mt-4 space-y-2" aria-label="Stops">
         {stops.map((k) => {
@@ -280,16 +293,23 @@ function RidingCard(props: {
   );
 }
 
-/** At the drop-off, as in ride apps: a card is charged by itself; cash is handed to the driver. */
-function PayCard({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
+/**
+ * At the drop-off, as in ride apps. Cash: the rider pays the driver and taps to confirm.
+ * Online: with PayHere set up, the rider pays on PayHere's sandbox page and comes back; PayHere tells the
+ * server, which records it. Without PayHere keys, the online payment is simulated and goes through by itself.
+ */
+function PayCard({ trip, onPaid, fromPayHere }: { trip: Trip; onPaid: (t: Trip) => void; fromPayHere: PayHereResult }) {
   const me = mySettlement(trip);
-  const card = trip.paymentMethod === "card";
-  const [busy, setBusy] = useState(card);
-  const [error, setError] = useState<string | null>(null);
+  const online = trip.paymentMethod === "online";
+  const [busy, setBusy] = useState(online);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(fromPayHere === "cancel" ? "You cancelled the PayHere payment. You can try again." : null);
+  const [checkout, setCheckout] = useState<{ action: string; fields: Record<string, string> } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const charged = useRef(false);
+  const started = useRef(false);
+  const isPaid = (t: Trip) => t.payments.some((p) => p.passengerId === trip.riderId);
 
-  const pay = async () => {
+  const payNow = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -297,26 +317,60 @@ function PayCard({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
     } catch (e) {
       // If it went through already (for example a second tap), show the summary instead of an error.
       const latest = await api.trip(trip.id).catch(() => null);
-      if (latest?.payments.some((p) => p.passengerId === trip.riderId)) return onPaid(latest);
+      if (latest && isPaid(latest)) return onPaid(latest);
       setError((e as ApiError).message);
       setBusy(false);
     }
   };
 
+  const startOnline = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.onlineCheckout(trip.id);
+      if (result.mode === "simulated") return await payNow();
+      setCheckout({ action: result.action, fields: result.fields });
+      setBusy(false);
+    } catch (e) {
+      const latest = await api.trip(trip.id).catch(() => null);
+      if (latest && isPaid(latest)) return onPaid(latest);
+      setError((e as ApiError).message);
+      setBusy(false);
+    }
+  };
+
+  const confirmReturn = async () => {
+    setBusy(true);
+    setError(null);
+    setStatus("Waiting for PayHere to confirm your payment…");
+    const latest = await waitForPayment(() => api.trip(trip.id), isPaid);
+    setStatus(null);
+    if (latest) return onPaid(latest);
+    setError("PayHere hasn't confirmed this payment yet. If you finished paying, check again in a moment.");
+    setBusy(false);
+  };
+
   useEffect(() => {
     heading.current?.focus();
-    if (card && !charged.current) {
-      charged.current = true;
-      void pay();
-    }
+    if (!online || started.current) return;
+    started.current = true;
+    if (fromPayHere === "return") void confirmReturn();
+    else if (fromPayHere === "cancel") setBusy(false);
+    else void startOnline();
     // Runs once on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const title = !online
+    ? `You've arrived. Pay the driver ${lkr(me.pays)}`
+    : checkout
+      ? `You've arrived. Pay ${lkr(me.pays)} online`
+      : `You've arrived. Paying ${lkr(me.pays)} online…`;
+
   return (
     <Card>
       <h1 ref={heading} tabIndex={-1} className="text-xl font-bold text-slate-900 focus:outline-none">
-        {card ? `You've arrived. Charging ${lkr(me.pays)} to your card…` : `You've arrived. Pay the driver ${lkr(me.pays)}`}
+        {title}
       </h1>
       {me.shared ? (
         <p className="mt-1 text-sm text-slate-700">
@@ -325,17 +379,35 @@ function PayCard({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
       ) : (
         <p className="mt-1 text-sm text-slate-700">{trip.mode === "share" ? "Nobody joined this time, so you pay the normal fare." : "The normal meter fare for your trip."}</p>
       )}
+      {status && (
+        <p role="status" className="mt-3 text-sm text-slate-700">
+          {status}
+        </p>
+      )}
       {error && (
         <div className="mt-3">
           <ErrorBox>{error}</ErrorBox>
         </div>
       )}
-      {(!card || error) && (
-        <PrimaryButton type="button" className="mt-4" disabled={busy} onClick={() => void pay()}>
-          {busy ? "Saving…" : card ? "Try the card again" : `I paid ${lkr(me.pays)} in cash`}
+      {!online && (
+        <PrimaryButton type="button" className="mt-4" disabled={busy} onClick={() => void payNow()}>
+          {busy ? "Saving…" : `I paid ${lkr(me.pays)} in cash`}
         </PrimaryButton>
       )}
-      <p className="mt-2 text-center text-xs text-slate-500">Demo payment: no money moves.</p>
+      {online && checkout && (
+        <>
+          <PrimaryButton type="button" className="mt-4" onClick={() => submitCheckout(checkout.action, checkout.fields)}>
+            Pay {lkr(me.pays)} with PayHere
+          </PrimaryButton>
+          <p className="mt-2 text-center text-xs text-slate-500">PayHere test mode: use one of PayHere's test cards. No real money moves.</p>
+        </>
+      )}
+      {online && !checkout && error && (
+        <PrimaryButton type="button" className="mt-4" disabled={busy} onClick={() => void (fromPayHere === "return" ? confirmReturn() : startOnline())}>
+          {busy ? "Checking…" : fromPayHere === "return" ? "Check again" : "Try paying again"}
+        </PrimaryButton>
+      )}
+      {!(online && checkout) && <p className="mt-2 text-center text-xs text-slate-500">Demo payment: no real money moves.</p>}
     </Card>
   );
 }
@@ -354,7 +426,11 @@ function ReceiptCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string 
       <h1 className="mt-1 text-2xl font-bold text-slate-900">
         {me.name} paid {lkr(me.pays)}
       </h1>
-      <p className="text-sm text-slate-600">{payment?.method === "card" ? "Charged to your card (demo)" : "Paid in cash to the driver"}</p>
+      <p className="text-sm text-slate-600">{payment?.method !== "online"
+          ? "Paid in cash to the driver"
+          : payment.provider === "payhere"
+            ? `Paid online with PayHere (test mode)${payment.reference ? ` · payment ${payment.reference}` : ""}`
+            : "Paid online (demo)"}</p>
       {me.shared && (
         <p className="mt-1 text-sm text-slate-700">
           Alone it would have been {lkr(me.soloFare)}: saved {lkr(me.saves)} ({me.savesPercent}%).

@@ -31,6 +31,8 @@ export class PrismaTripRepository implements TripRepository {
         method: p.method as TripPayment["method"],
         amount: p.amount,
         paidAt: p.paidAt.toISOString(),
+        provider: p.provider as TripPayment["provider"],
+        ...(p.reference ? { reference: p.reference } : {}),
       })),
     };
   }
@@ -38,7 +40,15 @@ export class PrismaTripRepository implements TripRepository {
   async addPayment(tripId: string, payment: TripPayment): Promise<boolean> {
     try {
       await this.prisma.tripPayment.create({
-        data: { tripId, passengerId: payment.passengerId, method: payment.method, amount: payment.amount, paidAt: new Date(payment.paidAt) },
+        data: {
+          tripId,
+          passengerId: payment.passengerId,
+          method: payment.method,
+          amount: payment.amount,
+          paidAt: new Date(payment.paidAt),
+          provider: payment.provider,
+          reference: payment.reference ?? null,
+        },
       });
       return true;
     } catch (error) {

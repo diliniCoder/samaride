@@ -273,7 +273,7 @@ export default function RidePage() {
                 {(
                   [
                     { id: "cash", label: "Cash", note: "Pay the driver at your stop" },
-                    { id: "card", label: "Card", note: "Charged at your stop (demo)" },
+                    { id: "online", label: "Online", note: "Pay at your stop with PayHere (test mode)" },
                   ] as const
                 ).map((m) => (
                   <label

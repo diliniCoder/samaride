@@ -5,7 +5,8 @@ import { z } from "zod";
 import { buildQuote } from "./quote.js";
 import type { RideRepository, TripRepository } from "./repository.js";
 import type { Router } from "./routing.js";
-import { PaymentRequestSchema, QuoteRequestSchema, RideIdSchema, TripIdSchema, TripQuoteRequestSchema, TripRequestSchema } from "./schemas.js";
+import { checkoutFields, formatAmount, isGenuineNotification, PAYHERE_SANDBOX_CHECKOUT_URL, PAYHERE_SUCCESS, type PayHereConfig } from "./payhere.js";
+import { PaymentRequestSchema, PayHereNotificationSchema, QuoteRequestSchema, RideIdSchema, TripIdSchema, TripQuoteRequestSchema, TripRequestSchema } from "./schemas.js";
 import { openApiDocument } from "./openapi.js";
 import { buildTrip, HttpError, quoteTrip } from "./trips.js";
 
@@ -14,13 +15,15 @@ export interface AppDeps {
   rides: RideRepository;
   trips: TripRepository;
   corsOrigins: string[];
+  /** PayHere sandbox settings. Without them, Online payment is simulated. */
+  payhere?: PayHereConfig;
   /** Extra middleware such as security headers or rate limiting (added by server.ts). */
   middleware?: RequestHandler[];
   /** Mounts extra routes (such as the API docs page) before the 404 handler. */
   mount?: (app: express.Express) => void;
 }
 
-export function createApp({ router, rides, trips, corsOrigins, middleware = [], mount }: AppDeps) {
+export function createApp({ router, rides, trips, corsOrigins, payhere, middleware = [], mount }: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   for (const m of middleware) app.use(m);
@@ -84,16 +87,74 @@ export function createApp({ router, rides, trips, corsOrigins, middleware = [], 
     res.json({ trip: await findTrip(req.params.id) });
   });
 
-  // Simulated payment at drop-off with the method chosen at booking: a card is "charged", cash is marked
-  // as handed to the driver. No money moves. Each passenger pays once, the amount the trip settled.
+  // Payment at drop-off with the method chosen at booking. Cash is marked as handed to the driver.
+  // Online is simulated here only when PayHere is not set up; with PayHere, only its signed notification counts.
+  // No real money moves either way. Each passenger pays once, the amount the trip settled.
   app.post("/api/trips/:id/payments", async (req, res) => {
     const input = PaymentRequestSchema.parse(req.body);
     const trip = await findTrip(req.params.id);
     const share = trip.pool.settlement.find((s) => s.passengerId === input.passengerId);
     if (!share) throw new HttpError(404, "That passenger is not on this trip");
-    const payment = { passengerId: share.passengerId, method: trip.paymentMethod, amount: share.pays, paidAt: new Date().toISOString() };
+    if (trip.paymentMethod === "online" && payhere) {
+      throw new HttpError(409, "Online payments for this trip are confirmed by PayHere");
+    }
+    const payment = {
+      passengerId: share.passengerId,
+      method: trip.paymentMethod,
+      amount: share.pays,
+      paidAt: new Date().toISOString(),
+      provider: "simulated" as const,
+    };
     if (!(await trips.addPayment(trip.id, payment))) throw new HttpError(409, `${share.name} has already paid for this trip`);
     res.status(201).json({ payment, trip: await findTrip(trip.id) });
+  });
+
+  // Online payment: the signed form fields for PayHere's sandbox checkout page, for the rider who booked.
+  // The hash is made here so the merchant secret never reaches the browser.
+  app.post("/api/trips/:id/payhere/checkout", async (req, res) => {
+    const trip = await findTrip(req.params.id);
+    if (trip.paymentMethod !== "online") throw new HttpError(409, "This trip is paid in cash");
+    if (trip.payments.some((p) => p.passengerId === trip.riderId)) throw new HttpError(409, "This trip is already paid");
+    if (!payhere) {
+      res.json({ mode: "simulated" });
+      return;
+    }
+    const share = trip.pool.settlement.find((s) => s.passengerId === trip.riderId);
+    if (!share) throw new HttpError(404, "That passenger is not on this trip");
+    const [firstName, ...rest] = share.name.trim().split(/\s+/);
+    const fields = checkoutFields(
+      payhere,
+      { orderId: trip.id, amount: share.pays, items: `SamaRide ${trip.mode} ${trip.vehicle} ride`, tripPath: `/trip/${trip.id}` },
+      { firstName: firstName || "Rider", lastName: rest.join(" ") || "-" },
+    );
+    res.json({ mode: "payhere", action: PAYHERE_SANDBOX_CHECKOUT_URL, fields });
+  });
+
+  // PayHere calls this server to server (form-encoded) with the result. It is trusted only when md5sig
+  // matches, the status is success, and the amount and currency match what the rider owes.
+  app.post("/api/payhere/notify", express.urlencoded({ extended: false, limit: "10kb" }), async (req, res) => {
+    if (!payhere) throw new HttpError(404, "PayHere is not set up");
+    const note = PayHereNotificationSchema.parse(req.body);
+    if (!isGenuineNotification(note, payhere)) throw new HttpError(400, "Signature does not match");
+    if (note.status_code !== PAYHERE_SUCCESS) {
+      res.json({ ok: true, recorded: false }); // pending, cancelled, failed or charged back: nothing to record
+      return;
+    }
+    const trip = await findTrip(note.order_id);
+    const share = trip.pool.settlement.find((s) => s.passengerId === trip.riderId);
+    if (!share || trip.paymentMethod !== "online") throw new HttpError(400, "This trip does not take online payment");
+    if (note.payhere_currency !== "LKR" || note.payhere_amount !== formatAmount(share.pays)) {
+      throw new HttpError(400, "Amount does not match the fare");
+    }
+    const recorded = await trips.addPayment(trip.id, {
+      passengerId: share.passengerId,
+      method: "online",
+      amount: share.pays,
+      paidAt: new Date().toISOString(),
+      provider: "payhere",
+      ...(note.payment_id ? { reference: note.payment_id } : {}),
+    });
+    res.json({ ok: true, recorded }); // a repeat notification is fine: the passenger is recorded once
   });
 
   mount?.(app);

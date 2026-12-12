@@ -34,17 +34,17 @@ test("book a shared tuk paying cash, ride, pay the driver and see it in your rid
   await expect(page.getByRole("link", { name: /University of Colombo to Maharagama/ })).toBeVisible();
 });
 
-test("a card is charged at the drop-off without a tap", async ({ page }) => {
+test("without PayHere keys, an online payment goes through at the drop-off without a tap", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your name").fill("Nethmi");
   await page.getByLabel("drop-off", { exact: true }).selectOption("Nugegoda");
   await page.getByRole("button", { name: "See prices" }).click();
-  await page.getByText("Card", { exact: true }).click();
+  await page.getByText("Online", { exact: true }).click();
   await page.getByRole("button", { name: "Book shared tuk" }).click();
   await page.getByRole("button", { name: "Start the ride" }).click();
   await page.getByRole("button", { name: "Skip to my stop" }).click();
   await expect(page.getByRole("heading", { name: /^Nethmi paid Rs/ })).toBeVisible();
-  await expect(page.getByText("Charged to your card (demo)")).toBeVisible();
+  await expect(page.getByText("Paid online (demo)")).toBeVisible();
 });
 
 test("a bike can only go solo", async ({ page }) => {
