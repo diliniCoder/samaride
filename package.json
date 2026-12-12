@@ -10,7 +10,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
-    "test:e2e": "npm run test:e2e -w @samaride/web"
+    "test:e2e": "npm run test:e2e -w @samaride/web",
+    "evaluate": "tsx evaluation/simulate.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { FareSchedule } from "@samaride/fare-engine";
+import type { VehicleType } from "@samaride/fare-engine";
 import PlaceField from "../components/PlaceField";
 import SplitResults from "../components/SplitResults";
 import { LinkIcon, PlusIcon, TrashIcon } from "../components/icons";
@@ -22,7 +22,7 @@ let nextKey = 3;
 const preset = (label: string) => ({ ...PRESET_PLACES.find((p) => p.label === label)! });
 
 export default function BookingPage() {
-  const [vehicles, setVehicles] = useState<FareSchedule[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleType[]>([]);
   const [vehicle, setVehicle] = useState("tuk");
   const [pickup, setPickup] = useState<Place | null>(preset("University of Colombo"));
   const [riders, setRiders] = useState<RiderDraft[]>([
@@ -38,7 +38,7 @@ export default function BookingPage() {
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
-    api.vehicles().then(setVehicles).catch((e: Error) => setError(e.message));
+    api.vehicles().then((v) => setVehicles(v.filter((x) => x.canShare))).catch((e: Error) => setError(e.message));
   }, []);
 
   // Any change to the trip makes an old quote out of date.
@@ -56,15 +56,19 @@ export default function BookingPage() {
     setPicking(null);
   };
 
+  const selected = vehicles.find((v) => v.id === vehicle);
+  const maxRiders = selected?.seats ?? MAX_RIDERS;
+
   const problems = useMemo(() => {
     const list: string[] = [];
+    if (riders.length > maxRiders) list.push(`A ${selected?.label.toLowerCase() ?? "vehicle"} has ${maxRiders} passenger seats. Remove a rider or choose a car.`);
     if (!pickup) list.push("Set the pickup point.");
     riders.forEach((r, i) => {
       if (!r.name.trim()) list.push(`Enter a name for rider ${i + 1}.`);
       if (!r.dropoff) list.push(`Set a drop-off for rider ${i + 1}.`);
     });
     return list;
-  }, [pickup, riders]);
+  }, [pickup, riders, maxRiders, selected]);
 
   const request = (): QuoteRequest => ({
     vehicle,
@@ -120,10 +124,14 @@ export default function BookingPage() {
           if (!problems.length) void run("quote");
         }}
       >
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Split a fare with friends</h1>
+          <p className="mt-1 text-sm text-slate-600">Already riding together from one place? Each person pays a fair part for the distance they use.</p>
+        </div>
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-slate-700">Vehicle</legend>
           <div className="grid grid-cols-3 gap-2">
-            {(vehicles.length ? vehicles : [{ id: "tuk", label: "Tuk" } as FareSchedule]).map((v) => (
+            {(vehicles.length ? vehicles : [{ id: "tuk", label: "Tuk" } as VehicleType]).map((v) => (
               <label
                 key={v.id}
                 className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm ${
@@ -179,7 +187,7 @@ export default function BookingPage() {
               />
             </div>
           ))}
-          {riders.length < MAX_RIDERS && (
+          {riders.length < maxRiders && (
             <button
               type="button"
               onClick={() => edit(setRiders)([...riders, { key: nextKey++, name: "", dropoff: null }])}

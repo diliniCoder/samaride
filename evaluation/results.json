@@ -1,0 +1,136 @@
+{
+  "seed": 2026,
+  "tripLengths": "simulated Colombo trip lengths (median 5 km, 1.2 to 20 km)",
+  "results": [
+    {
+      "vehicle": "bike",
+      "label": "Bike",
+      "trips": 1000,
+      "sharedTrips": 0,
+      "avgPassengersWhenShared": 0,
+      "sharerSavingPercent": {
+        "mean": 0,
+        "median": 0,
+        "min": 0
+      },
+      "bookerSavingRs": {
+        "mean": 0,
+        "median": 0
+      },
+      "extraKmForBooker": {
+        "mean": 0,
+        "max": 0
+      },
+      "driverExtraPercent": {
+        "mean": 0,
+        "min": 0
+      },
+      "refusals": {},
+      "rule1Broken": 0,
+      "rule2Broken": 0,
+      "sharesDontAddUp": 0
+    },
+    {
+      "vehicle": "tuk",
+      "label": "Tuk",
+      "trips": 1000,
+      "sharedTrips": 984,
+      "avgPassengersWhenShared": 3.2,
+      "sharerSavingPercent": {
+        "mean": 46.6,
+        "median": 48.4,
+        "min": 1.2
+      },
+      "bookerSavingRs": {
+        "mean": 226,
+        "median": 180
+      },
+      "extraKmForBooker": {
+        "mean": 0.23,
+        "max": 1.26
+      },
+      "driverExtraPercent": {
+        "mean": 13,
+        "min": 2.7
+      },
+      "refusals": {
+        "full": 1425,
+        "detour": 198,
+        "raises-price": 105,
+        "off-route": 3,
+        "no-saving": 3
+      },
+      "rule1Broken": 0,
+      "rule2Broken": 0,
+      "sharesDontAddUp": 0
+    },
+    {
+      "vehicle": "mini",
+      "label": "Mini car",
+      "trips": 1000,
+      "sharedTrips": 990,
+      "avgPassengersWhenShared": 3.2,
+      "sharerSavingPercent": {
+        "mean": 50.9,
+        "median": 55.1,
+        "min": 0.7
+      },
+      "bookerSavingRs": {
+        "mean": 352,
+        "median": 281
+      },
+      "extraKmForBooker": {
+        "mean": 0.24,
+        "max": 1.33
+      },
+      "driverExtraPercent": {
+        "mean": 10.3,
+        "min": 2.2
+      },
+      "refusals": {
+        "full": 1427,
+        "raises-price": 83,
+        "detour": 227,
+        "off-route": 11,
+        "no-saving": 5
+      },
+      "rule1Broken": 0,
+      "rule2Broken": 0,
+      "sharesDontAddUp": 0
+    },
+    {
+      "vehicle": "car",
+      "label": "Car",
+      "trips": 1000,
+      "sharedTrips": 984,
+      "avgPassengersWhenShared": 4.1,
+      "sharerSavingPercent": {
+        "mean": 57.4,
+        "median": 62.4,
+        "min": 1.6
+      },
+      "bookerSavingRs": {
+        "mean": 494,
+        "median": 387
+      },
+      "extraKmForBooker": {
+        "mean": 0.32,
+        "max": 1.31
+      },
+      "driverExtraPercent": {
+        "mean": 13.8,
+        "min": 3.4
+      },
+      "refusals": {
+        "full": 1039,
+        "detour": 655,
+        "raises-price": 164,
+        "off-route": 17,
+        "no-saving": 3
+      },
+      "rule1Broken": 0,
+      "rule2Broken": 0,
+      "sharesDontAddUp": 0
+    }
+  ]
+}
