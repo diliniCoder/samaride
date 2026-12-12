@@ -50,7 +50,7 @@ function FitTo({ points }: { points: [number, number][] }) {
 export default function MapView({ markers, path, onPick, picking, vehicleAt, label = "Map of the route" }: Props) {
   const points = markers.map((m) => [m.place.lat, m.place.lng] as [number, number]);
   return (
-    <div role="region" aria-label={label} className="relative h-full min-h-[240px] overflow-hidden rounded-2xl border border-slate-200">
+    <div role="region" aria-label={label} className="relative isolate h-full min-h-[240px] overflow-hidden rounded-2xl border border-slate-200">
       {picking && (
         <div className="absolute left-1/2 top-3 z-[500] -translate-x-1/2 rounded-full bg-slate-900 px-4 py-1.5 text-sm text-white shadow">
           Click the map to set {picking}

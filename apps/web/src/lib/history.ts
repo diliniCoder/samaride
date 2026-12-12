@@ -70,3 +70,14 @@ export function saveRide(summary: RideSummary, store: Store | null = defaultStor
   }
   return rides;
 }
+
+/** Takes a ride off this device's list, for example when the rider cancels before it starts. */
+export function removeRide(tripId: string, store: Store | null = defaultStore()): RideSummary[] {
+  const rides = loadRides(store).filter((r) => r.id !== tripId);
+  try {
+    store?.setItem(HISTORY_KEY, JSON.stringify(rides));
+  } catch {
+    /* storage blocked: nothing to remove */
+  }
+  return rides;
+}

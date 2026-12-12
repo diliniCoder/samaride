@@ -160,15 +160,19 @@ export default function RidePage() {
               <label htmlFor="pickup" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Pickup
               </label>
-              <PlaceField id="pickup" label="pickup" value={pickup} onChange={changePlace(setPickup)} onPickOnMap={() => setPicking(picking === "pickup" ? null : "pickup")} picking={picking === "pickup"} />
+              <PlaceField hasVisibleLabel id="pickup" label="pickup" value={pickup} onChange={changePlace(setPickup)} onPickOnMap={() => setPicking(picking === "pickup" ? null : "pickup")} picking={picking === "pickup"} />
             </div>
             <div>
               <label htmlFor="dropoff" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Drop-off
               </label>
-              <PlaceField id="dropoff" label="drop-off" value={dropoff} onChange={changePlace(setDropoff)} onPickOnMap={() => setPicking(picking === "dropoff" ? null : "dropoff")} picking={picking === "dropoff"} />
+              <PlaceField hasVisibleLabel id="dropoff" label="drop-off" value={dropoff} onChange={changePlace(setDropoff)} onPickOnMap={() => setPicking(picking === "dropoff" ? null : "dropoff")} picking={picking === "dropoff"} />
             </div>
-            {triedPrices && placeProblem && <p className="text-sm text-red-700">{placeProblem}</p>}
+            {triedPrices && placeProblem && (
+              <p role="alert" className="text-sm text-red-700">
+                {placeProblem}
+              </p>
+            )}
             {!quote && (
               <PrimaryButton type="submit" disabled={busy !== null}>
                 {busy === "quote" ? "Checking prices…" : "See prices"}
@@ -209,7 +213,7 @@ export default function RidePage() {
                       </span>
                       <span className="text-right">
                         <span className="block font-semibold text-slate-900">{lkr(o.soloFare)}</span>
-                        {o.sharedAtMost !== null && <span className="block text-xs text-teal-800">Share: less</span>}
+                        {o.sharedAtMost !== null && <span className="block text-xs text-teal-800">Share: up to {lkr(o.sharedAtMost)}</span>}
                       </span>
                     </label>
                   );

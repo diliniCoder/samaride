@@ -5,7 +5,7 @@ test("book a shared tuk, ride, get your slip at your stop and see it in your rid
   await expect(page.getByRole("heading", { name: "Where to?" })).toBeVisible();
 
   await page.getByLabel("Your name").fill("Dilini");
-  await page.getByLabel("drop-off", { exact: true }).selectOption("Maharagama");
+  await page.getByLabel("Drop-off", { exact: true }).selectOption("Maharagama");
   await page.getByRole("button", { name: "See prices" }).click();
 
   await expect(page.getByRole("radio", { name: /^Tuk/ })).toBeChecked();
@@ -35,7 +35,7 @@ test("book a shared tuk, ride, get your slip at your stop and see it in your rid
 test("the driver's view shows the total adding up from each stretch", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your name").fill("Nethmi");
-  await page.getByLabel("drop-off", { exact: true }).selectOption("Nugegoda");
+  await page.getByLabel("Drop-off", { exact: true }).selectOption("Nugegoda");
   await page.getByRole("button", { name: "See prices" }).click();
   await page.getByRole("button", { name: "Book shared tuk" }).click();
   await page.getByRole("button", { name: "Start the ride" }).click();
@@ -54,7 +54,7 @@ test("the driver's view shows the total adding up from each stretch", async ({ p
 test("a bike can only go solo", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your name").fill("Kasun");
-  await page.getByLabel("drop-off", { exact: true }).selectOption("Borella");
+  await page.getByLabel("Drop-off", { exact: true }).selectOption("Borella");
   await page.getByRole("button", { name: "See prices" }).click();
   await page.getByText("Bike", { exact: true }).click();
   await expect(page.getByRole("radio", { name: /^Share/ })).toBeDisabled();
@@ -66,9 +66,24 @@ test("asks for a name before booking", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.removeItem("samaride.name"));
   await page.reload();
-  await page.getByLabel("drop-off", { exact: true }).selectOption("Nugegoda");
+  await page.getByLabel("Drop-off", { exact: true }).selectOption("Nugegoda");
   await page.getByRole("button", { name: "See prices" }).click();
   await page.getByRole("button", { name: /^Book / }).click();
   await expect(page.getByText("Enter your name so the driver knows who to pick up.")).toBeVisible();
   await expect(page.getByLabel("Your name")).toBeFocused();
+});
+
+test("a ride can be cancelled before it starts", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.removeItem("samaride.rides"));
+  await page.getByLabel("Your name").fill("Amaya");
+  await page.getByLabel("Drop-off", { exact: true }).selectOption("Borella");
+  await page.getByRole("button", { name: "See prices" }).click();
+  await page.getByRole("button", { name: "Book shared tuk" }).click();
+  await expect(page.getByRole("heading", { name: /is on the way/ })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel ride" }).click();
+
+  await expect(page.getByRole("heading", { name: "Where to?" })).toBeVisible();
+  await page.getByRole("link", { name: "Your rides" }).click();
+  await expect(page.getByText("No rides yet.")).toBeVisible();
 });

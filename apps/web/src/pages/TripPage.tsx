@@ -3,8 +3,8 @@ import VehicleIcon from "../components/VehicleIcon";
 import { Card, ErrorBox, MapFallback, PrimaryButton, SecondaryButton } from "../components/ui";
 import type { MapMarker } from "../components/MapView";
 import { api, type Trip } from "../lib/api";
-import { isFinished, saveRide, summarise } from "../lib/history";
-import { km, lkr, riderColour } from "../lib/format";
+import { isFinished, removeRide, saveRide, summarise } from "../lib/history";
+import { km, lkr, riderColour, when } from "../lib/format";
 import { navigate } from "../lib/router";
 import { myLegs, myStops, mySettlement, onBoardAfter, passengerName, positionAt, stopLabel, tripEvents, type TripEvent } from "../lib/trip";
 import { useVehicles } from "../lib/useVehicles";
@@ -19,26 +19,13 @@ const prefersReducedMotion = () => typeof window !== "undefined" && window.match
 
 /** One trip: meet the driver, watch the ride as people join, then get your slip at your stop. */
 export default function TripPage({ tripId }: { tripId: string }) {
-  const [trip, setTrip] = useState<Trip | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    api
-      .trip(tripId)
-      .then((t) => live && setTrip(t))
-      .catch((e: Error) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
-  }, [tripId]);
-
+  const { trip, error } = useTrip(tripId);
   if (error) return <ErrorBox>{error === "Trip not found" ? "We couldn't find this trip. The link may be wrong, or the demo server restarted." : error}</ErrorBox>;
   if (!trip) return <p className="text-slate-600">Loading your trip…</p>;
   return <TripView trip={trip} />;
 }
 
-/** Loads a trip for a page that only shows it, such as the driver's view. */
+/** Loads a trip from the server, for the trip page and the driver's view. */
 function useTrip(tripId: string) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +98,12 @@ function TripView({ trip }: { trip: Trip }) {
     }
   };
 
+  // Before the ride starts the rider can still change their mind: the ride leaves "Your rides".
+  const cancel = () => {
+    removeRide(trip.id);
+    navigate("/");
+  };
+
   const start = () => {
     setSeen(events.filter((e) => e.stop === mine.pickup));
     setPhase("riding");
@@ -148,7 +141,7 @@ function TripView({ trip }: { trip: Trip }) {
         </Suspense>
       </div>
       <div className="space-y-4 lg:order-1">
-        {phase === "driver" && <DriverCard trip={trip} vehicleLabel={vehicleLabel} onStart={start} />}
+        {phase === "driver" && <DriverCard trip={trip} vehicleLabel={vehicleLabel} onStart={start} onCancel={cancel} />}
         {phase === "riding" && (
           <RidingCard
             trip={trip}
@@ -184,7 +177,7 @@ function TripView({ trip }: { trip: Trip }) {
   );
 }
 
-function DriverCard({ trip, vehicleLabel, onStart }: { trip: Trip; vehicleLabel: string; onStart: () => void }) {
+function DriverCard({ trip, vehicleLabel, onStart, onCancel }: { trip: Trip; vehicleLabel: string; onStart: () => void; onCancel: () => void }) {
   const driver = DEMO_DRIVERS[trip.seed % DEMO_DRIVERS.length]!;
   const me = mySettlement(trip);
   return (
@@ -215,6 +208,9 @@ function DriverCard({ trip, vehicleLabel, onStart }: { trip: Trip; vehicleLabel:
       <PrimaryButton type="button" className="mt-4" onClick={onStart}>
         Start the ride
       </PrimaryButton>
+      <SecondaryButton type="button" className="mt-2 w-full" onClick={onCancel}>
+        Cancel ride
+      </SecondaryButton>
     </Card>
   );
 }
@@ -298,7 +294,7 @@ function SlipCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) 
   return (
     <Card>
       <p className="text-sm font-medium text-teal-800">
-        Your slip · {vehicleLabel} · {new Date(trip.createdAt).toLocaleString("en-LK")}
+        Your slip · {vehicleLabel} · {when(trip.createdAt)}
       </p>
       <h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-bold text-slate-900 focus:outline-none">
         {me.name}, your share is {lkr(me.pays)}

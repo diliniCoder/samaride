@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import SplitResults from "../components/SplitResults";
 import { api, type Ride } from "../lib/api";
-import { riderColour } from "../lib/format";
+import { riderColour, when } from "../lib/format";
 
 const MapView = lazy(() => import("../components/MapView"));
 
@@ -21,7 +21,7 @@ export default function ReceiptPage({ rideId, riderId }: { rideId: string; rider
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="text-sm text-slate-600">{new Date(ride.createdAt).toLocaleString("en-LK")}</p>
+        <p className="text-sm text-slate-600">{when(ride.createdAt)}</p>
         <h1 className="text-2xl font-bold text-slate-900">{rider ? `${rider.name}'s fair share` : "Shared ride receipt"}</h1>
         <p className="text-sm text-slate-600">
           From {ride.pickup.label ?? "the pickup"} with {ride.riders.map((r) => r.name).join(", ")}

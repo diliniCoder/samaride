@@ -150,7 +150,7 @@ export default function BookingPage() {
           <label htmlFor="pickup" className="mb-2 block text-sm font-medium text-slate-700">
             Everyone is picked up at
           </label>
-          <PlaceField id="pickup" label="pickup" value={pickup} onChange={edit(setPickup)} onPickOnMap={() => setPicking(picking === "pickup" ? null : "pickup")} picking={picking === "pickup"} />
+          <PlaceField hasVisibleLabel id="pickup" label="pickup" value={pickup} onChange={edit(setPickup)} onPickOnMap={() => setPicking(picking === "pickup" ? null : "pickup")} picking={picking === "pickup"} />
         </div>
 
         <fieldset className="space-y-3">

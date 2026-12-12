@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_KEY, isFinished, loadRides, saveRide, type RideSummary } from "../src/lib/history";
+import { HISTORY_KEY, isFinished, loadRides, removeRide, saveRide, type RideSummary } from "../src/lib/history";
 
 const memory = () => {
   const data = new Map<string, string>();
@@ -32,6 +32,15 @@ describe("ride history", () => {
     expect(loadRides(store)).toEqual([expect.objectContaining({ id: "a", share: 310 })]);
     expect(isFinished("a", store)).toBe(true);
     expect(isFinished("b", store)).toBe(false);
+  });
+
+  it("takes a cancelled ride off the list", () => {
+    const store = memory();
+    saveRide(ride("a", "2026-12-10T08:00:00Z"), store);
+    saveRide(ride("b", "2026-12-12T08:00:00Z"), store);
+    expect(removeRide("b", store).map((r) => r.id)).toEqual(["a"]);
+    expect(loadRides(store).map((r) => r.id)).toEqual(["a"]);
+    expect(removeRide("missing", store).map((r) => r.id)).toEqual(["a"]);
   });
 
   it("copes with broken or missing storage", () => {

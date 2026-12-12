@@ -2,7 +2,7 @@ import { useState } from "react";
 import VehicleIcon from "../components/VehicleIcon";
 import { Card, PrimaryButton } from "../components/ui";
 import { loadRides } from "../lib/history";
-import { lkr } from "../lib/format";
+import { lkr, when } from "../lib/format";
 import { navigate } from "../lib/router";
 
 const VEHICLE_NAMES: Record<string, string> = { bike: "Bike", tuk: "Tuk", mini: "Mini car", car: "Car" };
@@ -39,7 +39,7 @@ export default function HistoryPage() {
                     {r.from} to {r.to}
                   </span>
                   <span className="block text-xs text-slate-600">
-                    {new Date(r.createdAt).toLocaleString("en-LK", { dateStyle: "medium", timeStyle: "short" })} · {VEHICLE_NAMES[r.vehicle] ?? r.vehicle} ·{" "}
+                    {when(r.createdAt)} · {VEHICLE_NAMES[r.vehicle] ?? r.vehicle} ·{" "}
                     {r.mode === "share" ? "shared" : "solo"}
                   </span>
                 </span>

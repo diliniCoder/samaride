@@ -3,12 +3,13 @@ import HistoryPage from "./pages/HistoryPage";
 import ReceiptPage from "./pages/ReceiptPage";
 import RidePage from "./pages/RidePage";
 import TripPage, { DriverPage } from "./pages/TripPage";
+import { ListIcon, RideIcon, SplitIcon } from "./components/icons";
 import { navigate, useRoute, type Route } from "./lib/router";
 
-const NAV: { href: string; label: string; route: Route["name"][] }[] = [
-  { href: "/", label: "Ride", route: ["ride", "trip", "driver"] },
-  { href: "/rides", label: "Your rides", route: ["rides"] },
-  { href: "/split", label: "Split a fare", route: ["split", "receipt"] },
+const NAV: { href: string; label: string; route: Route["name"][]; icon: () => React.ReactNode }[] = [
+  { href: "/", label: "Ride", route: ["ride", "trip", "driver"], icon: RideIcon },
+  { href: "/rides", label: "Your rides", route: ["rides"], icon: ListIcon },
+  { href: "/split", label: "Split a fare", route: ["split", "receipt"], icon: SplitIcon },
 ];
 
 export default function App() {
@@ -29,7 +30,7 @@ export default function App() {
             <img src="/favicon.svg" alt="" className="size-8" />
             <span className="text-xl">SamaRide</span>
           </a>
-          <nav aria-label="Main" className="ml-auto flex gap-1">
+          <nav aria-label="Main" className="ml-auto hidden gap-1 sm:flex">
             {NAV.map((n) => {
               const current = n.route.includes(route.name);
               return (
@@ -38,7 +39,7 @@ export default function App() {
                   href={n.href}
                   aria-current={current ? "page" : undefined}
                   onClick={(e) => (e.preventDefault(), navigate(n.href))}
-                  className={`rounded-lg px-2 py-1.5 text-sm font-medium sm:px-3 ${current ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100"}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${current ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100"}`}
                 >
                   {n.label}
                 </a>
@@ -63,9 +64,31 @@ export default function App() {
           </div>
         )}
       </main>
-      <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500">
+      <footer className="mx-auto max-w-6xl px-4 pb-24 text-xs text-slate-600 sm:pb-8">
         Student project. Drivers and other riders are simulated. Map data © OpenStreetMap contributors.
       </footer>
+
+      {/* On phones the main links sit at the bottom, within reach of a thumb, as in ride apps. */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-[600] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+        <div className="grid grid-cols-3">
+          {NAV.map((n) => {
+            const current = n.route.includes(route.name);
+            const Icon = n.icon;
+            return (
+              <a
+                key={n.href}
+                href={n.href}
+                aria-current={current ? "page" : undefined}
+                onClick={(e) => (e.preventDefault(), navigate(n.href))}
+                className={`flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${current ? "text-teal-800" : "text-slate-600"}`}
+              >
+                <Icon />
+                {n.label}
+              </a>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

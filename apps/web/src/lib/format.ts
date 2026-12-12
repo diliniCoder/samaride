@@ -5,6 +5,9 @@ export const lkr = (amount: number) => `Rs ${rupees.format(amount)}`;
 
 export const km = (value: number) => `${value.toFixed(1)} km`;
 
+/** "12 Dec 2026, 8:47 pm": the same date style on every screen. */
+export const when = (iso: string) => new Date(iso).toLocaleString("en-LK", { dateStyle: "medium", timeStyle: "short" });
+
 /** Colours for up to four riders; each has enough contrast on white for text. */
 export const RIDER_COLOURS = ["#2563eb", "#c2410c", "#7c3aed", "#0f766e"] as const;
 export const riderColour = (index: number) => RIDER_COLOURS[index % RIDER_COLOURS.length]!;
