@@ -42,3 +42,31 @@ model RideRider {
   @@unique([rideId, position])
   @@index([rideId])
 }
+
+/// One booked ride in the ride flow (solo or shared), with the simulated co-riders who joined.
+model Trip {
+  id            String        @id @default(uuid()) @db.Uuid
+  createdAt     DateTime      @default(now())
+  vehicle       String
+  mode          String
+  routingSource String
+  driverPay     Int
+  /// The trip as returned to the client (points, stops, legs, fares, route geometry).
+  data          Json
+  payments      TripPayment[]
+
+  @@index([createdAt])
+}
+
+/// A simulated payment: each passenger pays once, at their drop-off.
+model TripPayment {
+  id          String   @id @default(uuid()) @db.Uuid
+  tripId      String   @db.Uuid
+  passengerId String   @db.Uuid
+  method      String
+  amount      Int
+  paidAt      DateTime @default(now())
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, passengerId])
+}

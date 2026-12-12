@@ -3,14 +3,16 @@ import cors from "cors";
 import { DEFAULT_SCHEDULES } from "@samaride/fare-engine";
 import { z } from "zod";
 import { buildQuote } from "./quote.js";
-import type { RideRepository } from "./repository.js";
+import type { RideRepository, TripRepository } from "./repository.js";
 import type { Router } from "./routing.js";
-import { QuoteRequestSchema, RideIdSchema } from "./schemas.js";
+import { PaymentRequestSchema, QuoteRequestSchema, RideIdSchema, TripIdSchema, TripQuoteRequestSchema, TripRequestSchema } from "./schemas.js";
 import { openApiDocument } from "./openapi.js";
+import { buildTrip, HttpError, quoteTrip } from "./trips.js";
 
 export interface AppDeps {
   router: Router;
   rides: RideRepository;
+  trips: TripRepository;
   corsOrigins: string[];
   /** Extra middleware such as security headers or rate limiting (added by server.ts). */
   middleware?: RequestHandler[];
@@ -18,13 +20,7 @@ export interface AppDeps {
   mount?: (app: express.Express) => void;
 }
 
-class HttpError extends Error {
-  constructor(public readonly status: number, message: string) {
-    super(message);
-  }
-}
-
-export function createApp({ router, rides, corsOrigins, middleware = [], mount }: AppDeps) {
+export function createApp({ router, rides, trips, corsOrigins, middleware = [], mount }: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   for (const m of middleware) app.use(m);
@@ -62,6 +58,41 @@ export function createApp({ router, rides, corsOrigins, middleware = [], mount }
     const ride = await rides.findById(id.data);
     if (!ride) throw new HttpError(404, "Ride not found");
     res.json({ ride });
+  });
+
+  // Ride flow: price every vehicle for a pickup and drop-off.
+  app.post("/api/trips/quote", async (req, res) => {
+    const input = TripQuoteRequestSchema.parse(req.body);
+    res.json(await quoteTrip(input, router, DEFAULT_SCHEDULES.map((s) => s.id)));
+  });
+
+  // Book a solo or shared ride. Shared rides get simulated co-riders along the route.
+  app.post("/api/trips", async (req, res) => {
+    const input = TripRequestSchema.parse(req.body);
+    const trip = await trips.create(await buildTrip(input, router));
+    res.status(201).location(`/api/trips/${trip.id}`).json({ trip });
+  });
+
+  const findTrip = async (rawId: string) => {
+    const id = TripIdSchema.safeParse(rawId);
+    const trip = id.success ? await trips.findById(id.data) : null;
+    if (!trip) throw new HttpError(404, "Trip not found");
+    return trip;
+  };
+
+  app.get("/api/trips/:id", async (req, res) => {
+    res.json({ trip: await findTrip(req.params.id) });
+  });
+
+  // Simulated payment at drop-off: no money moves. Each passenger pays once, the amount the trip settled.
+  app.post("/api/trips/:id/payments", async (req, res) => {
+    const input = PaymentRequestSchema.parse(req.body);
+    const trip = await findTrip(req.params.id);
+    const share = trip.pool.settlement.find((s) => s.passengerId === input.passengerId);
+    if (!share) throw new HttpError(404, "That passenger is not on this trip");
+    const payment = { passengerId: share.passengerId, method: input.method, amount: share.pays, paidAt: new Date().toISOString() };
+    if (!(await trips.addPayment(trip.id, payment))) throw new HttpError(409, `${share.name} has already paid for this trip`);
+    res.status(201).json({ payment, trip: await findTrip(trip.id) });
   });
 
   mount?.(app);

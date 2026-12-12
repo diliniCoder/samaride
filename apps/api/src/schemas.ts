@@ -13,7 +13,7 @@ export const PointSchema = z.object({
 const vehicleIds = DEFAULT_SCHEDULES.map((s) => s.id) as [string, ...string[]];
 
 export const MIN_RIDERS = 2;
-export const MAX_SHARED_RIDERS = 4; // seats in a tuk or a small car
+export const MAX_SHARED_RIDERS = Math.max(...DEFAULT_SCHEDULES.map((s) => s.seats)); // most seats in any vehicle
 
 export const QuoteRequestSchema = z.object({
   vehicle: z.enum(vehicleIds),
@@ -28,8 +28,46 @@ export const QuoteRequestSchema = z.object({
     .min(MIN_RIDERS, `A shared ride needs at least ${MIN_RIDERS} riders`)
     .max(MAX_SHARED_RIDERS, `At most ${MAX_SHARED_RIDERS} riders can share one vehicle`),
   roundTo: z.union([z.literal(1), z.literal(5), z.literal(10)]).default(10),
+}).superRefine((value, ctx) => {
+  const vehicle = DEFAULT_SCHEDULES.find((s) => s.id === value.vehicle);
+  if (!vehicle) return;
+  if (!vehicle.canShare) {
+    ctx.addIssue({ code: "custom", path: ["vehicle"], message: `A ${vehicle.label.toLowerCase()} has one passenger seat, so it can't be shared` });
+  } else if (value.riders.length > vehicle.seats) {
+    ctx.addIssue({ code: "custom", path: ["riders"], message: `A ${vehicle.label.toLowerCase()} has ${vehicle.seats} passenger seats` });
+  }
 });
 
 export type QuoteRequest = z.infer<typeof QuoteRequestSchema>;
 
 export const RideIdSchema = z.string().uuid("Not a valid ride id");
+
+const samePlace = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
+  Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4;
+
+export const TripQuoteRequestSchema = z
+  .object({ pickup: PointSchema, dropoff: PointSchema })
+  .refine((v) => !samePlace(v.pickup, v.dropoff), { path: ["dropoff"], message: "Pickup and drop-off are the same place" });
+
+export type TripQuoteRequest = z.infer<typeof TripQuoteRequestSchema>;
+
+export const TripRequestSchema = z
+  .object({
+    vehicle: z.enum(vehicleIds),
+    mode: z.enum(["solo", "share"]),
+    pickup: PointSchema,
+    dropoff: PointSchema,
+    riderName: z.string().trim().min(1, "Please enter your name").max(40),
+    /** Optional: replays the same simulated co-riders (used by tests and the evaluation). */
+    seed: z.number().int().min(0).max(2 ** 32 - 1).optional(),
+  })
+  .refine((v) => !samePlace(v.pickup, v.dropoff), { path: ["dropoff"], message: "Pickup and drop-off are the same place" });
+
+export type TripRequest = z.infer<typeof TripRequestSchema>;
+
+export const TripIdSchema = z.string().uuid("Not a valid trip id");
+
+export const PaymentRequestSchema = z.object({
+  passengerId: z.string().uuid("Not a valid passenger id"),
+  method: z.enum(["cash", "card", "qr"]),
+});

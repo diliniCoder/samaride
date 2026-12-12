@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { MemoryRideRepository } from "../src/repository.js";
+import { MemoryRideRepository, MemoryTripRepository } from "../src/repository.js";
 import { estimateRouter, osrmRouter } from "../src/routing.js";
 
 // Real places in Colombo used as test data.
@@ -28,7 +28,7 @@ const post = (path: string, data: unknown) =>
   fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
 beforeAll(async () => {
-  const app = createApp({ router: estimateRouter, rides: new MemoryRideRepository(), corsOrigins: ["http://localhost:5173"] });
+  const app = createApp({ router: estimateRouter, rides: new MemoryRideRepository(), trips: new MemoryTripRepository(), corsOrigins: ["http://localhost:5173"] });
   server = app.listen(0);
   await new Promise((r) => server.once("listening", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -41,7 +41,7 @@ describe("SamaRide API", () => {
   it("reports health and lists vehicle types", async () => {
     expect((await fetch(base + "/api/health")).status).toBe(200);
     const { vehicles } = (await (await fetch(base + "/api/vehicles")).json()) as { vehicles: { id: string }[] };
-    expect(vehicles.map((v) => v.id)).toEqual(["tuk", "mini", "car"]);
+    expect(vehicles.map((v) => v.id)).toEqual(["bike", "tuk", "mini", "car"]);
   });
 
   it("quotes a shared ride with a fair split that adds up", async () => {
@@ -83,6 +83,15 @@ describe("SamaRide API", () => {
     const london = { lat: 51.5, lng: -0.12 };
     expect((await post("/api/quotes", { ...body, pickup: london })).status).toBe(400);
     expect((await post("/api/quotes", { ...body, vehicle: "helicopter" })).status).toBe(400);
+  });
+
+  it("does not split a bike, and keeps to the seats a vehicle has", async () => {
+    const bike = await post("/api/quotes", { ...body, vehicle: "bike" });
+    expect(bike.status).toBe(400);
+    expect(((await bike.json()) as { issues: { path: string }[] }).issues[0]!.path).toBe("vehicle");
+    const fourInTuk = { ...body, riders: [...body.riders, { name: "Sahan", dropoff: borella }] };
+    expect((await post("/api/quotes", fourInTuk)).status).toBe(400);
+    expect((await post("/api/quotes", { ...fourInTuk, vehicle: "car" })).status).toBe(200);
   });
 
   it("rejects broken JSON without leaking details", async () => {

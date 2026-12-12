@@ -13,7 +13,7 @@ import {
 } from "../src/index.js";
 
 const perKmOnly: FareSchedule = { id: "t", label: "Test", baseFare: 0, baseKm: 0, perKm: 100, perExtraStop: 0 };
-const tuk = DEFAULT_SCHEDULES[0]!;
+const tuk = DEFAULT_SCHEDULES.find((v) => v.id === "tuk")!;
 
 /** Points on one straight road: pickup at 0 km, drop-offs at the given km. */
 const lineMatrix = (kms: number[]) => {
@@ -83,9 +83,9 @@ describe("routing", () => {
 
 describe("fares and rounding", () => {
   it("charges the base fare for the first kilometre and per km after it", () => {
-    expect(fareFor(0.5, 1, tuk)).toBe(150);
-    expect(fareFor(3, 1, tuk)).toBe(150 + 2 * 120);
-    expect(fareFor(3, 3, tuk)).toBe(150 + 2 * 120 + 2 * 30);
+    expect(fareFor(0.5, 1, tuk)).toBe(110);
+    expect(fareFor(3, 1, tuk)).toBe(110 + 2 * 90);
+    expect(fareFor(3, 3, tuk)).toBe(110 + 2 * 90 + 2 * 30);
   });
 
   it("rounds shares without losing or creating money", () => {
