@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "SamaRide evaluation scripts (run from the repo root with npm run evaluate)."
+}

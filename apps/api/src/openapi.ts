@@ -13,7 +13,7 @@ const quoteRequest = {
   type: "object",
   required: ["vehicle", "pickup", "riders"],
   properties: {
-    vehicle: { type: "string", enum: ["tuk", "mini", "car"] },
+    vehicle: { type: "string", enum: ["tuk", "mini", "car"], description: "A bike cannot be shared" },
     pickup: point,
     riders: {
       type: "array",
@@ -25,6 +25,27 @@ const quoteRequest = {
   },
 } as const;
 
+const tripQuoteRequest = {
+  type: "object",
+  required: ["pickup", "dropoff"],
+  properties: { pickup: point, dropoff: point },
+} as const;
+
+const tripRequest = {
+  type: "object",
+  required: ["vehicle", "mode", "pickup", "dropoff", "riderName"],
+  properties: {
+    vehicle: { type: "string", enum: ["bike", "tuk", "mini", "car"] },
+    mode: { type: "string", enum: ["solo", "share"], description: "A bike can only go solo" },
+    pickup: point,
+    dropoff: point,
+    riderName: { type: "string", maxLength: 40, example: "Dilini" },
+    seed: { type: "integer", minimum: 0, maximum: 4294967295, description: "Replays the same simulated co-riders" },
+  },
+} as const;
+
+const tripId = { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } } as const;
+
 const error = { type: "object", properties: { message: { type: "string" }, issues: { type: "array", items: { type: "object" } } } } as const;
 
 export const openApiDocument = {
@@ -33,7 +54,7 @@ export const openApiDocument = {
     title: "SamaRide API",
     version: "1.0.0",
     description:
-      "Fair fare splitting for shared rides. Each rider pays their Shapley value: the average extra fare they add over every order in which the group could have formed. Fare rates are illustrative.",
+      "Fair fares for shared rides. Ride flow (/api/trips): book solo or shared; in a shared ride each stretch of road is split equally among the people on board, every sharer pays less than riding alone and the driver earns at least the normal meter fare plus a fee for each extra pickup. Group split (/api/quotes, /api/rides): each rider pays their Shapley value. Co-riders are simulated. SamaRide handles no money: each passenger gets a slip and settles with the driver. Tuk rates follow the Western Province 2026 rates; other rates are examples.",
   },
   paths: {
     "/api/health": { get: { summary: "Health check", responses: { "200": { description: "Service is up" } } } },
@@ -50,6 +71,27 @@ export const openApiDocument = {
         summary: "Price and save a shared ride",
         requestBody: { required: true, content: { "application/json": { schema: quoteRequest } } },
         responses: { "201": { description: "Saved ride with id" }, "400": { description: "Invalid input", content: { "application/json": { schema: error } } } },
+      },
+    },
+    "/api/trips/quote": {
+      post: {
+        summary: "Solo fare for every vehicle, and the most a shared seat can cost",
+        requestBody: { required: true, content: { "application/json": { schema: tripQuoteRequest } } },
+        responses: { "200": { description: "One option per vehicle" }, "400": { description: "Invalid input", content: { "application/json": { schema: error } } } },
+      },
+    },
+    "/api/trips": {
+      post: {
+        summary: "Book a solo or shared ride (co-riders are simulated)",
+        requestBody: { required: true, content: { "application/json": { schema: tripRequest } } },
+        responses: { "201": { description: "The trip with stops, legs, fares at every stop and the settlement" }, "400": { description: "Invalid input", content: { "application/json": { schema: error } } } },
+      },
+    },
+    "/api/trips/{id}": {
+      get: {
+        summary: "A booked trip (used by the trip and receipt pages)",
+        parameters: [tripId],
+        responses: { "200": { description: "The trip" }, "404": { description: "Not found", content: { "application/json": { schema: error } } } },
       },
     },
     "/api/rides/{id}": {

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("three friends share a tuk and get a fair split", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/split");
   const submit = page.getByRole("button", { name: "Get fair split" });
   await expect(submit).toBeDisabled();
 

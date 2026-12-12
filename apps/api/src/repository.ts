@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Quote } from "./quote.js";
+import type { StoredTrip, Trip } from "./trips.js";
 
 export interface StoredRide extends Quote {
   id: string;
@@ -25,5 +26,25 @@ export class MemoryRideRepository implements RideRepository {
   async findById(id: string): Promise<StoredRide | null> {
     const ride = this.rides.get(id);
     return ride ? structuredClone(ride) : null;
+  }
+}
+
+export interface TripRepository {
+  create(trip: Trip): Promise<StoredTrip>;
+  findById(id: string): Promise<StoredTrip | null>;
+}
+
+export class MemoryTripRepository implements TripRepository {
+  private readonly trips = new Map<string, StoredTrip>();
+
+  async create(trip: Trip): Promise<StoredTrip> {
+    const stored: StoredTrip = { ...structuredClone(trip), id: randomUUID(), createdAt: new Date().toISOString() };
+    this.trips.set(stored.id, stored);
+    return structuredClone(stored);
+  }
+
+  async findById(id: string): Promise<StoredTrip | null> {
+    const trip = this.trips.get(id);
+    return trip ? structuredClone(trip) : null;
   }
 }

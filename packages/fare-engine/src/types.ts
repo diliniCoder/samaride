@@ -3,7 +3,7 @@ export interface LatLng {
   lng: number;
 }
 
-/** A fare schedule. Values are illustrative and configurable, not any operator's real rates. */
+/** A fare schedule: a flat fare for the first kilometre(s), then a rate per km. */
 export interface FareSchedule {
   id: string;
   label: string;
@@ -12,8 +12,17 @@ export interface FareSchedule {
   baseKm: number;
   /** Charge for every kilometre after `baseKm`. */
   perKm: number;
-  /** Charge for every drop-off after the first one. */
+  /** Charge for every drop-off after the first one (and, in a shared ride, every extra pickup). */
   perExtraStop: number;
+}
+
+/** A vehicle type offered in the app: its fare schedule, seats, and where the rate comes from. */
+export interface VehicleType extends FareSchedule {
+  /** Passenger seats that can be shared. */
+  seats: number;
+  /** False for vehicles that carry one passenger only, such as a bike. */
+  canShare: boolean;
+  rateSource: { label: string; url?: string; asOf: string };
 }
 
 export interface Rider {

@@ -25,3 +25,23 @@ export const LinkIcon = () => (
     <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
   </svg>
 );
+
+export const RideIcon = () => (
+  <svg {...base} aria-hidden>
+    <path d="M3 11l18-8-8 18-2-8-8-2z" />
+  </svg>
+);
+
+export const ListIcon = () => (
+  <svg {...base} aria-hidden>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
+
+export const SplitIcon = () => (
+  <svg {...base} aria-hidden>
+    <path d="M5 12h14" />
+    <circle cx="12" cy="6" r="1.5" />
+    <circle cx="12" cy="18" r="1.5" />
+  </svg>
+);

@@ -42,3 +42,17 @@ model RideRider {
   @@unique([rideId, position])
   @@index([rideId])
 }
+
+/// One booked ride in the ride flow (solo or shared), with the simulated co-riders who joined.
+model Trip {
+  id            String        @id @default(uuid()) @db.Uuid
+  createdAt     DateTime      @default(now())
+  vehicle       String
+  mode          String
+  routingSource String
+  driverPay     Int
+  /// The trip as returned to the client (points, stops, legs, fares, route geometry).
+  data          Json
+
+  @@index([createdAt])
+}
