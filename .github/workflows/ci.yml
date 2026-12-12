@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - run: npm run test:e2e -- --project=desktop
+      - run: npm run test:e2e
         env:
           CI: true
       - uses: actions/upload-artifact@v4

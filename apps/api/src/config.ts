@@ -11,6 +11,8 @@ const EnvSchema = z.object({
   ROUTING: z.enum(["osrm", "estimate"]).default("osrm"),
   OSRM_URL: z.string().url().default("https://router.project-osrm.org"),
   OSRM_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
+  /** Requests each client may make per minute. The browser tests raise it, since they all come from one address. */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(60),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

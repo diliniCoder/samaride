@@ -122,3 +122,12 @@ describe("OSRM router", () => {
     expect(await osrmRouter("http://osrm.test", 1000, fake).path(points)).toEqual([[6.9, 79.86], [6.91, 79.87]]);
   });
 });
+
+describe("config", () => {
+  it("limits each client to 60 requests a minute unless told otherwise", async () => {
+    const { loadConfig } = await import("../src/config.js");
+    expect(loadConfig({}).RATE_LIMIT_PER_MINUTE).toBe(60);
+    expect(loadConfig({ RATE_LIMIT_PER_MINUTE: "1000" }).RATE_LIMIT_PER_MINUTE).toBe(1000);
+    expect(() => loadConfig({ RATE_LIMIT_PER_MINUTE: "0" })).toThrow();
+  });
+});

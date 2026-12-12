@@ -32,8 +32,8 @@ const app = createApp({
   corsOrigins: config.CORS_ORIGIN.split(",").map((o) => o.trim()),
   middleware: [
     helmet(),
-    // Quotes and trips call the routing service: limit each client to 60 requests a minute.
-    rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false }),
+    // Quotes and trips call the routing service: limit how many requests each client makes a minute.
+    rateLimit({ windowMs: 60_000, limit: config.RATE_LIMIT_PER_MINUTE, standardHeaders: "draft-8", legacyHeaders: false }),
   ],
   mount: (a) => a.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument)),
 });

@@ -13,7 +13,8 @@ export default defineConfig({
     cwd: "../..",
     url: "http://localhost:5173",
     reuseExistingServer: !process.env.CI,
-    env: { ROUTING: "estimate", DATABASE_URL: "" },
+    // Every browser test calls the API from the same address, so the 60-a-minute limit is raised here.
+    env: { ROUTING: "estimate", DATABASE_URL: "", RATE_LIMIT_PER_MINUTE: "1000" },
     timeout: 120_000,
   },
 });
