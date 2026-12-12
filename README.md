@@ -14,8 +14,9 @@ Share (a bike has one passenger seat, so it is solo only). In a shared ride each
 costs the normal meter fare, split equally among the people in the vehicle at that time. A person
 can join only if their pickup and stop are within 500 m of the route, nobody's ride gets more than
 20% (and 1.5 km) longer, nobody's fare goes up and everyone on board saves money. The trip screen
-shows the fare dropping as people get on; you pay at your drop-off (simulated cash, card or QR) and
-get a receipt that shows your part of each stretch, with a WhatsApp share link.
+shows the fare dropping as people get on. As in ride apps, you choose cash or card before the ride:
+at your drop-off you pay the driver in cash, or the (simulated) card is charged by itself. The trip
+summary shows your part of each stretch, and **Your rides** (`/rides`) lists past rides on your device.
 
 **Split a fare** (`/split`): friends already riding together from one pickup split the fare with
 the **Shapley value** from cooperative game theory. For each group of riders it computes the cost
@@ -96,7 +97,7 @@ and the fares add up to the driver's pay. See [evaluation/RESULTS.md](evaluation
 | POST | `/api/trips/quote` | Solo fare for every vehicle and the most a shared seat can cost |
 | POST | `/api/trips` | Book a solo or shared ride (co-riders simulated along the route) |
 | GET | `/api/trips/:id` | A booked trip (trip and receipt page: `/trip/<id>`) |
-| POST | `/api/trips/:id/payments` | Simulated payment at drop-off, once per passenger |
+| POST | `/api/trips/:id/payments` | Simulated payment at drop-off with the method chosen at booking, once per passenger |
 | POST | `/api/quotes` | Price a shared ride (not saved) |
 | POST | `/api/rides` | Price and save a ride; returns its id |
 | GET | `/api/rides/:id` | A saved ride (receipt links: `/ride/<id>?rider=<riderId>`) |

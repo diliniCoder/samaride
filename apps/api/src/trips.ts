@@ -17,7 +17,7 @@ export interface TripPoint extends LatLng {
   label?: string;
 }
 
-export type PaymentMethod = "cash" | "card" | "qr";
+export type PaymentMethod = "cash" | "card";
 
 export interface TripPayment {
   passengerId: string;
@@ -30,6 +30,8 @@ export interface TripPayment {
 export interface Trip {
   vehicle: string;
   mode: "solo" | "share";
+  /** How the rider who booked pays, chosen before the ride. */
+  paymentMethod: PaymentMethod;
   /** The passenger who booked this trip (the person using the app). */
   riderId: string;
   /** Places used by the trip; passengers' pickup and dropoff are indexes into this list. */
@@ -199,6 +201,7 @@ export async function buildTrip(input: TripRequest, router: Router): Promise<Tri
   return {
     vehicle: vehicle.id,
     mode: input.mode,
+    paymentMethod: input.paymentMethod,
     riderId: rider.id,
     points: keptPoints,
     pool: renumbered,

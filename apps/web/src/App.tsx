@@ -1,4 +1,5 @@
 import BookingPage from "./pages/BookingPage";
+import HistoryPage from "./pages/HistoryPage";
 import ReceiptPage from "./pages/ReceiptPage";
 import RidePage from "./pages/RidePage";
 import TripPage from "./pages/TripPage";
@@ -6,6 +7,7 @@ import { navigate, useRoute, type Route } from "./lib/router";
 
 const NAV: { href: string; label: string; route: Route["name"][] }[] = [
   { href: "/", label: "Ride", route: ["ride", "trip"] },
+  { href: "/rides", label: "Your rides", route: ["rides"] },
   { href: "/split", label: "Split a fare", route: ["split", "receipt"] },
 ];
 
@@ -36,7 +38,7 @@ export default function App() {
                   href={n.href}
                   aria-current={current ? "page" : undefined}
                   onClick={(e) => (e.preventDefault(), navigate(n.href))}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${current ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100"}`}
+                  className={`rounded-lg px-2 py-1.5 text-sm font-medium sm:px-3 ${current ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100"}`}
                 >
                   {n.label}
                 </a>
@@ -48,6 +50,7 @@ export default function App() {
       <main id="main" className="mx-auto max-w-6xl px-4 py-4 sm:py-6">
         {route.name === "ride" && <RidePage />}
         {route.name === "trip" && <TripPage key={route.tripId} tripId={route.tripId} />}
+        {route.name === "rides" && <HistoryPage />}
         {route.name === "split" && <BookingPage />}
         {route.name === "receipt" && <ReceiptPage rideId={route.rideId} riderId={route.riderId} />}
         {route.name === "notFound" && (

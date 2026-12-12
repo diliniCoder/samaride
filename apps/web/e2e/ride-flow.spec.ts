@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("book a shared tuk, ride, pay at the drop-off and get a receipt", async ({ page }) => {
+test("book a shared tuk paying cash, ride, pay the driver and see it in your rides", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Where to?" })).toBeVisible();
 
@@ -10,6 +10,7 @@ test("book a shared tuk, ride, pay at the drop-off and get a receipt", async ({ 
 
   await expect(page.getByRole("radio", { name: /^Tuk/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^Share/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Cash/ })).toBeChecked();
   await page.getByRole("button", { name: "Book shared tuk" }).click();
 
   await expect(page).toHaveURL(/\/trip\/[0-9a-f-]{36}$/);
@@ -18,16 +19,32 @@ test("book a shared tuk, ride, pay at the drop-off and get a receipt", async ({ 
   await expect(page.getByText("Your fare now")).toBeVisible();
   await page.getByRole("button", { name: "Skip to my stop" }).click();
 
-  await expect(page.getByRole("heading", { name: /You've arrived\. Pay Rs/ })).toBeVisible();
-  await page.getByText("QR (LankaQR)").click();
-  await page.getByRole("button", { name: /^Pay Rs/ }).click();
+  await expect(page.getByRole("heading", { name: /You've arrived\. Pay the driver Rs/ })).toBeVisible();
+  await page.getByRole("button", { name: /^I paid Rs .* in cash$/ }).click();
 
   await expect(page.getByRole("heading", { name: /^Dilini paid Rs/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  await expect(page.getByText("Paid in cash to the driver")).toBeVisible();
 
-  // The receipt link opens the receipt again, without paying twice.
+  // Opening the trip again shows the summary, without paying twice.
   await page.reload();
   await expect(page.getByRole("heading", { name: /^Dilini paid Rs/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Your rides" }).click();
+  await expect(page.getByRole("heading", { name: "Your rides" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /University of Colombo to Maharagama/ })).toBeVisible();
+});
+
+test("a card is charged at the drop-off without a tap", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your name").fill("Nethmi");
+  await page.getByLabel("drop-off", { exact: true }).selectOption("Nugegoda");
+  await page.getByRole("button", { name: "See prices" }).click();
+  await page.getByText("Card", { exact: true }).click();
+  await page.getByRole("button", { name: "Book shared tuk" }).click();
+  await page.getByRole("button", { name: "Start the ride" }).click();
+  await page.getByRole("button", { name: "Skip to my stop" }).click();
+  await expect(page.getByRole("heading", { name: /^Nethmi paid Rs/ })).toBeVisible();
+  await expect(page.getByText("Charged to your card (demo)")).toBeVisible();
 });
 
 test("a bike can only go solo", async ({ page }) => {

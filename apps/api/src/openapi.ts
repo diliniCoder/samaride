@@ -40,6 +40,7 @@ const tripRequest = {
     pickup: point,
     dropoff: point,
     riderName: { type: "string", maxLength: 40, example: "Dilini" },
+    paymentMethod: { type: "string", enum: ["cash", "card"], default: "cash", description: "Chosen before the ride; card is simulated" },
     seed: { type: "integer", minimum: 0, maximum: 4294967295, description: "Replays the same simulated co-riders" },
   },
 } as const;
@@ -47,7 +48,7 @@ const tripRequest = {
 const paymentRequest = {
   type: "object",
   required: ["passengerId", "method"],
-  properties: { passengerId: { type: "string", format: "uuid" }, method: { type: "string", enum: ["cash", "card", "qr"] } },
+  properties: { passengerId: { type: "string", format: "uuid" } },
 } as const;
 
 const tripId = { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } } as const;
@@ -102,7 +103,7 @@ export const openApiDocument = {
     },
     "/api/trips/{id}/payments": {
       post: {
-        summary: "Simulated payment at drop-off (no money moves); once per passenger",
+        summary: "Simulated payment at drop-off with the method chosen at booking (no money moves); once per passenger",
         parameters: [tripId],
         requestBody: { required: true, content: { "application/json": { schema: paymentRequest } } },
         responses: {

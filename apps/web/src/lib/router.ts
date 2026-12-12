@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-/** A tiny router: the app has four screens, so a router library is not needed. */
+/** A tiny router: the app has a handful of screens, so a router library is not needed. */
 export type Route =
   | { name: "ride" }
   | { name: "split" }
+  | { name: "rides" }
   | { name: "receipt"; rideId: string; riderId: string | null }
   | { name: "trip"; tripId: string }
   | { name: "notFound" };
@@ -14,6 +15,7 @@ export function parseRoute(pathname: string, search: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { name: "ride" };
   if (path === "/split") return { name: "split" };
+  if (path === "/rides") return { name: "rides" };
   const ride = path.match(new RegExp(`^/ride/(${UUID})$`, "i"));
   if (ride) return { name: "receipt", rideId: ride[1]!, riderId: new URLSearchParams(search).get("rider") };
   const trip = path.match(new RegExp(`^/trip/(${UUID})$`, "i"));

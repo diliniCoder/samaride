@@ -7,6 +7,7 @@ describe("routes", () => {
   it("opens the ride flow at the start and the group split at /split", () => {
     expect(parseRoute("/", "")).toEqual({ name: "ride" });
     expect(parseRoute("/split/", "")).toEqual({ name: "split" });
+    expect(parseRoute("/rides", "")).toEqual({ name: "rides" });
   });
 
   it("reads trip and receipt links", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { simulatePoolTrip, vehicleById, type DistanceMatrix } from "@samaride/fare-engine";
 import type { Trip } from "../src/lib/api";
-import { myLegs, myStops, onBoardAfter, positionAt, shareText, stopLabel, tripEvents, whatsappUrl } from "../src/lib/trip";
+import { myLegs, myStops, onBoardAfter, positionAt, stopLabel, tripEvents } from "../src/lib/trip";
 
 // Dil's A/B/C example on one straight road: A=0, B=1, D=3, E=4, H=7, K=10 km.
 const kms = [0, 1, 3, 4, 7, 10];
@@ -22,6 +22,7 @@ const trip: Trip = {
   createdAt: "2026-12-12T10:00:00.000Z",
   vehicle: "tuk",
   mode: "share",
+  paymentMethod: "cash",
   riderId: "me",
   points: kms.map((k) => ({ lat: 6 + k / 100, lng: 80 })),
   pool,
@@ -77,13 +78,5 @@ describe("trip helpers", () => {
     expect(positionAt(trip, 0, 0)).toEqual(path[0]);
     expect(positionAt(trip, 0, 1)).toEqual(path[1]);
     expect(positionAt(trip, 1, 0.5)[0]).toBeCloseTo(6.02, 6); // halfway from 1 km to 3 km
-  });
-
-  it("writes a WhatsApp message with the saving and the receipt link", () => {
-    const text = shareText(trip, "Tuk", "https://example.test/trip/t1");
-    expect(text).toBe(
-      "My SamaRide tuk trip: I paid Rs 365.\nRiding alone would have been Rs 650, so sharing saved me Rs 285.\nReceipt: https://example.test/trip/t1",
-    );
-    expect(whatsappUrl("a b")).toBe("https://wa.me/?text=a%20b");
   });
 });

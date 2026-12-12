@@ -84,13 +84,14 @@ export function createApp({ router, rides, trips, corsOrigins, middleware = [], 
     res.json({ trip: await findTrip(req.params.id) });
   });
 
-  // Simulated payment at drop-off: no money moves. Each passenger pays once, the amount the trip settled.
+  // Simulated payment at drop-off with the method chosen at booking: a card is "charged", cash is marked
+  // as handed to the driver. No money moves. Each passenger pays once, the amount the trip settled.
   app.post("/api/trips/:id/payments", async (req, res) => {
     const input = PaymentRequestSchema.parse(req.body);
     const trip = await findTrip(req.params.id);
     const share = trip.pool.settlement.find((s) => s.passengerId === input.passengerId);
     if (!share) throw new HttpError(404, "That passenger is not on this trip");
-    const payment = { passengerId: share.passengerId, method: input.method, amount: share.pays, paidAt: new Date().toISOString() };
+    const payment = { passengerId: share.passengerId, method: trip.paymentMethod, amount: share.pays, paidAt: new Date().toISOString() };
     if (!(await trips.addPayment(trip.id, payment))) throw new HttpError(409, `${share.name} has already paid for this trip`);
     res.status(201).json({ payment, trip: await findTrip(trip.id) });
   });

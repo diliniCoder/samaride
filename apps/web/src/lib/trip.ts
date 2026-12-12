@@ -117,14 +117,3 @@ export function positionAt(trip: Trip, k: number, t: number): [number, number] {
   }
   return path[endIndex]!;
 }
-
-/** A short message the rider can send on WhatsApp. */
-export function shareText(trip: Trip, vehicleLabel: string, receiptUrl: string): string {
-  const me = mySettlement(trip);
-  const lines = [`My SamaRide ${vehicleLabel.toLowerCase()} trip: I paid ${lkr(me.pays)}.`];
-  if (me.shared && me.saves > 0) lines.push(`Riding alone would have been ${lkr(me.soloFare)}, so sharing saved me ${lkr(me.saves)}.`);
-  lines.push(`Receipt: ${receiptUrl}`);
-  return lines.join("\n");
-}
-
-export const whatsappUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

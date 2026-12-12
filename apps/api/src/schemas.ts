@@ -58,6 +58,8 @@ export const TripRequestSchema = z
     pickup: PointSchema,
     dropoff: PointSchema,
     riderName: z.string().trim().min(1, "Please enter your name").max(40),
+    /** Chosen before the ride, as in ride apps: cash to the driver, or a (simulated) card charged at drop-off. */
+    paymentMethod: z.enum(["cash", "card"]).default("cash"),
     /** Optional: replays the same simulated co-riders (used by tests and the evaluation). */
     seed: z.number().int().min(0).max(2 ** 32 - 1).optional(),
   })
@@ -69,5 +71,4 @@ export const TripIdSchema = z.string().uuid("Not a valid trip id");
 
 export const PaymentRequestSchema = z.object({
   passengerId: z.string().uuid("Not a valid passenger id"),
-  method: z.enum(["cash", "card", "qr"]),
 });

@@ -48,7 +48,7 @@ export interface TripQuote {
   options: TripOption[];
 }
 
-export type PaymentMethod = "cash" | "card" | "qr";
+export type PaymentMethod = "cash" | "card";
 
 export interface TripPayment {
   passengerId: string;
@@ -62,6 +62,7 @@ export interface Trip {
   createdAt: string;
   vehicle: string;
   mode: "solo" | "share";
+  paymentMethod: PaymentMethod;
   riderId: string;
   points: Place[];
   pool: PoolTrip;
@@ -78,6 +79,7 @@ export interface TripRequest {
   pickup: Place;
   dropoff: Place;
   riderName: string;
+  paymentMethod: PaymentMethod;
 }
 
 export class ApiError extends Error {
@@ -106,10 +108,10 @@ export const api = {
     request<TripQuote>("/api/trips/quote", { method: "POST", body: JSON.stringify({ pickup, dropoff }) }),
   bookTrip: (body: TripRequest) => request<{ trip: Trip }>("/api/trips", { method: "POST", body: JSON.stringify(body) }).then((d) => d.trip),
   trip: (id: string) => request<{ trip: Trip }>(`/api/trips/${encodeURIComponent(id)}`).then((d) => d.trip),
-  pay: (tripId: string, passengerId: string, method: PaymentMethod) =>
+  pay: (tripId: string, passengerId: string) =>
     request<{ trip: Trip }>(`/api/trips/${encodeURIComponent(tripId)}/payments`, {
       method: "POST",
-      body: JSON.stringify({ passengerId, method }),
+      body: JSON.stringify({ passengerId }),
     }).then((d) => d.trip),
   quote: (body: QuoteRequest) => request<{ quote: Quote }>("/api/quotes", { method: "POST", body: JSON.stringify(body) }).then((d) => d.quote),
   saveRide: (body: QuoteRequest) => request<{ ride: Ride }>("/api/rides", { method: "POST", body: JSON.stringify(body) }).then((d) => d.ride),
