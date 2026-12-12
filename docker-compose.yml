@@ -1,0 +1,31 @@
+# docker compose up --build   ->  web on http://localhost:8080, API docs on http://localhost:8080/api/docs
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: samaride
+      POSTGRES_PASSWORD: samaride
+      POSTGRES_DB: samaride
+    ports: ["5432:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U samaride"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: postgresql://samaride:samaride@db:5432/samaride
+      CORS_ORIGIN: http://localhost:8080
+      ROUTING: ${ROUTING:-osrm}
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  db-data:

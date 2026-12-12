@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Leaflet tooltips: compact labels on markers */
+.leaflet-tooltip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 6px;
+}

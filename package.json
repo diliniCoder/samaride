@@ -1,0 +1,25 @@
+{
+  "name": "samaride",
+  "private": true,
+  "description": "SamaRide - share a ride and split the fare fairly (Shapley value).",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "postinstall": "npm run build -w @samaride/fare-engine",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @samaride/api\" \"npm run dev -w @samaride/web\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w @samaride/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.36.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.4.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.44.0"
+  },
+  "engines": { "node": ">=20" }
+}

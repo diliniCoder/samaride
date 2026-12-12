@@ -1,0 +1,25 @@
+import { z } from "zod";
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /** Comma-separated list of allowed browser origins. */
+  CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  /** PostgreSQL connection string. Without it, rides are kept in memory (development only). */
+  DATABASE_URL: z.string().optional(),
+  /** "osrm" uses real road distances; "estimate" uses straight-line distance x 1.3. */
+  ROUTING: z.enum(["osrm", "estimate"]).default("osrm"),
+  OSRM_URL: z.string().url().default("https://router.project-osrm.org"),
+  OSRM_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
+});
+
+export type Config = z.infer<typeof EnvSchema>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid environment configuration: ${problems}`);
+  }
+  return parsed.data;
+}

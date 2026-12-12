@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// One shared ride and its fair fare split.
+model Ride {
+  id            String      @id @default(uuid()) @db.Uuid
+  createdAt     DateTime    @default(now())
+  vehicle       String
+  pickupLat     Float
+  pickupLng     Float
+  pickupLabel   String?
+  totalFare     Decimal     @db.Decimal(10, 2)
+  routeKm       Decimal     @db.Decimal(8, 2)
+  routingSource String
+  /// Full split result (shares, comparisons, legs, explanation) as returned to the client.
+  split         Json
+  /// Road geometry of the route as [lat, lng] pairs.
+  path          Json
+  riders        RideRider[]
+
+  @@index([createdAt])
+}
+
+model RideRider {
+  id        String  @id @db.Uuid
+  rideId    String  @db.Uuid
+  position  Int
+  name      String
+  dropLat   Float
+  dropLng   Float
+  dropLabel String?
+  pays      Decimal @db.Decimal(10, 2)
+  soloFare  Decimal @db.Decimal(10, 2)
+  ride      Ride    @relation(fields: [rideId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, position])
+  @@index([rideId])
+}
