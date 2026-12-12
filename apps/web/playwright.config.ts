@@ -13,8 +13,7 @@ export default defineConfig({
     cwd: "../..",
     url: "http://localhost:5173",
     reuseExistingServer: !process.env.CI,
-    // Empty PayHere values keep Online payment simulated, even if a local .env has sandbox keys.
-    env: { ROUTING: "estimate", DATABASE_URL: "", PAYHERE_MERCHANT_ID: "", PAYHERE_MERCHANT_SECRET: "", PUBLIC_API_URL: "" },
+    env: { ROUTING: "estimate", DATABASE_URL: "" },
     timeout: 120_000,
   },
 });

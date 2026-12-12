@@ -14,10 +14,11 @@ Share (a bike has one passenger seat, so it is solo only). In a shared ride each
 costs the normal meter fare, split equally among the people in the vehicle at that time. A person
 can join only if their pickup and stop are within 500 m of the route, nobody's ride gets more than
 20% (and 1.5 km) longer, nobody's fare goes up and everyone on board saves money. The trip screen
-shows the fare dropping as people get on. As in ride apps, you choose Cash or Online before the ride:
-at your drop-off you pay the driver in cash, or pay online through the **PayHere sandbox** (Sri Lanka's
-payment gateway in test mode, no real money). Without PayHere keys, Online is simulated. The trip
-summary shows your part of each stretch, and **Your rides** (`/rides`) lists past rides on your device.
+shows the fare dropping as people get on. SamaRide takes no
+payments: at your stop you get a **slip** with your share and how it was worked out, and you settle
+it with the driver. A **driver's view** (`/trip/<id>/driver`) shows how the driver's total adds up
+from each stretch, who was on board, the pickup extras and each rider's share. **Your rides**
+(`/rides`) keeps your slips on your device.
 
 **Split a fare** (`/split`): friends already riding together from one pickup split the fare with
 the **Shapley value** from cooperative game theory. For each group of riders it computes the cost
@@ -97,10 +98,7 @@ and the fares add up to the driver's pay. See [evaluation/RESULTS.md](evaluation
 | GET | `/api/vehicles` | Vehicle types, seats, whether they can share, fare rates and their source |
 | POST | `/api/trips/quote` | Solo fare for every vehicle and the most a shared seat can cost |
 | POST | `/api/trips` | Book a solo or shared ride (co-riders simulated along the route) |
-| GET | `/api/trips/:id` | A booked trip (trip and receipt page: `/trip/<id>`) |
-| POST | `/api/trips/:id/payments` | Cash payment at drop-off (or simulated Online when PayHere is not set up), once per passenger |
-| POST | `/api/trips/:id/payhere/checkout` | Signed form fields for PayHere's sandbox checkout page (hash made on the server) |
-| POST | `/api/payhere/notify` | PayHere's server-to-server result; recorded only if `md5sig`, status, amount and currency all check out |
+| GET | `/api/trips/:id` | A booked trip, used by the slip (`/trip/<id>`) and the driver's view (`/trip/<id>/driver`) |
 | POST | `/api/quotes` | Price a shared ride (not saved) |
 | POST | `/api/rides` | Price and save a ride; returns its id |
 | GET | `/api/rides/:id` | A saved ride (receipt links: `/ride/<id>?rider=<riderId>`) |
@@ -152,32 +150,13 @@ that is, the average of rider i's extra cost over all n! join orders. With 2 to 
 is computed exactly in well under a millisecond. Shares are rounded (Rs 1, 5 or 10) with the
 largest-remainder method so they still add up to the fare.
 
-## Online payment with the PayHere sandbox
-
-Built from PayHere's [Checkout API docs](https://support.payhere.lk/api-&-mobile-sdk/checkout-api) and
-[Sandbox & Testing](https://support.payhere.lk/sandbox-and-testing) page.
-
-1. At the drop-off, the app asks the API for the checkout fields. The API makes
-   `hash = UPPER(MD5(merchant_id + order_id + amount + currency + UPPER(MD5(merchant_secret))))`, so the
-   secret never reaches the browser. The amount is the rider's share, as `1234.00`.
-2. The browser posts the form to `https://sandbox.payhere.lk/pay/checkout`, where the rider pays with a
-   PayHere test card.
-3. PayHere calls `notify_url` (form-encoded). The API recomputes
-   `md5sig = UPPER(MD5(merchant_id + order_id + payhere_amount + payhere_currency + status_code + UPPER(MD5(merchant_secret))))`,
-   compares it in constant time, and records the payment only for `status_code` 2 with the exact fare in LKR.
-   A repeated notification is recorded once.
-4. PayHere sends the rider back to `/trip/<id>?payhere=return`. The page waits until the API has the payment.
-   `return_url` carries no payment result, so the page never trusts it.
-
-To turn it on, set `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` and `PUBLIC_API_URL` in `apps/api/.env`
-(see `.env.example`). Keep them out of Git. PayHere can't reach `localhost`, so `PUBLIC_API_URL` must be a
-public https address: the deployed API, or a tunnel to your laptop. The merchant secret is tied to the
-domain you register in the PayHere portal, so register the domain the web app runs on.
-
 ## Limitations and next steps
 
 - Other riders and drivers are simulated: there is no matching of real bookings or GPS.
-- Online payment uses PayHere's sandbox only. The checkout uses demo contact details, since there are no rider accounts yet.
+- SamaRide handles no money on purpose: riders settle with the driver, so there are no refunds or
+  disputes to handle. In a real product, payment would sit after the slip: each rider pays their own
+  share through a local gateway such as PayHere, with the server signing the request and recording a
+  payment only from the gateway's signed confirmation.
 - The group split uses one shared pickup point.
 - Fare rates are examples; a real service would load them from configuration.
 - The public OSRM demo server is for light use only; production would host OSRM itself.

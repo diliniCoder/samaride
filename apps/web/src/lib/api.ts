@@ -48,29 +48,11 @@ export interface TripQuote {
   options: TripOption[];
 }
 
-export type PaymentMethod = "cash" | "online";
-
-export interface TripPayment {
-  passengerId: string;
-  method: PaymentMethod;
-  amount: number;
-  paidAt: string;
-  /** "payhere" when PayHere's sandbox confirmed it; "simulated" when no PayHere keys are set. */
-  provider: "simulated" | "payhere";
-  reference?: string;
-}
-
-/** What the app does for an Online payment: go to PayHere's sandbox page, or simulate it. */
-export type OnlineCheckout =
-  | { mode: "simulated" }
-  | { mode: "payhere"; action: string; fields: Record<string, string> };
-
 export interface Trip {
   id: string;
   createdAt: string;
   vehicle: string;
   mode: "solo" | "share";
-  paymentMethod: PaymentMethod;
   riderId: string;
   points: Place[];
   pool: PoolTrip;
@@ -78,7 +60,6 @@ export interface Trip {
   path: [number, number][];
   stopPathIndex: number[];
   seed: number;
-  payments: TripPayment[];
 }
 
 export interface TripRequest {
@@ -87,7 +68,6 @@ export interface TripRequest {
   pickup: Place;
   dropoff: Place;
   riderName: string;
-  paymentMethod: PaymentMethod;
 }
 
 export class ApiError extends Error {
@@ -116,13 +96,6 @@ export const api = {
     request<TripQuote>("/api/trips/quote", { method: "POST", body: JSON.stringify({ pickup, dropoff }) }),
   bookTrip: (body: TripRequest) => request<{ trip: Trip }>("/api/trips", { method: "POST", body: JSON.stringify(body) }).then((d) => d.trip),
   trip: (id: string) => request<{ trip: Trip }>(`/api/trips/${encodeURIComponent(id)}`).then((d) => d.trip),
-  pay: (tripId: string, passengerId: string) =>
-    request<{ trip: Trip }>(`/api/trips/${encodeURIComponent(tripId)}/payments`, {
-      method: "POST",
-      body: JSON.stringify({ passengerId }),
-    }).then((d) => d.trip),
-  onlineCheckout: (tripId: string) =>
-    request<OnlineCheckout>(`/api/trips/${encodeURIComponent(tripId)}/payhere/checkout`, { method: "POST", body: "{}" }),
   quote: (body: QuoteRequest) => request<{ quote: Quote }>("/api/quotes", { method: "POST", body: JSON.stringify(body) }).then((d) => d.quote),
   saveRide: (body: QuoteRequest) => request<{ ride: Ride }>("/api/rides", { method: "POST", body: JSON.stringify(body) }).then((d) => d.ride),
   ride: (id: string) => request<{ ride: Ride }>(`/api/rides/${encodeURIComponent(id)}`).then((d) => d.ride),

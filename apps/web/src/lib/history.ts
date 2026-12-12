@@ -11,8 +11,8 @@ export interface RideSummary {
   mode: "solo" | "share";
   from: string;
   to: string;
-  /** What you paid, once the ride is finished. */
-  paid?: number;
+  /** Your share, once you reached your stop and got your slip. You settle it with the driver. */
+  share?: number;
   soloFare: number;
 }
 
@@ -38,10 +38,14 @@ export function loadRides(store: Store | null = defaultStore()): RideSummary[] {
   }
 }
 
-export function summarise(trip: Trip): RideSummary {
+/** True once this device has shown the rider their slip for the trip. */
+export function isFinished(tripId: string, store: Store | null = defaultStore()): boolean {
+  return loadRides(store).some((r) => r.id === tripId && r.share !== undefined);
+}
+
+export function summarise(trip: Trip, finished = false): RideSummary {
   const me = trip.pool.settlement.find((s) => s.passengerId === trip.riderId)!;
   const mine = trip.pool.passengers.find((p) => p.id === trip.riderId)!;
-  const paid = trip.payments.find((p) => p.passengerId === trip.riderId);
   return {
     id: trip.id,
     createdAt: trip.createdAt,
@@ -50,7 +54,7 @@ export function summarise(trip: Trip): RideSummary {
     from: trip.points[mine.pickup]?.label ?? "Map point",
     to: trip.points[mine.dropoff]?.label ?? "Map point",
     soloFare: me.soloFare,
-    ...(paid ? { paid: paid.amount } : {}),
+    ...(finished ? { share: me.pays } : {}),
   };
 }
 

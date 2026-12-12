@@ -22,7 +22,6 @@ const trip: Trip = {
   createdAt: "2026-12-12T10:00:00.000Z",
   vehicle: "tuk",
   mode: "share",
-  paymentMethod: "cash",
   riderId: "me",
   points: kms.map((k) => ({ lat: 6 + k / 100, lng: 80 })),
   pool,
@@ -30,7 +29,6 @@ const trip: Trip = {
   path,
   stopPathIndex: path.map((_, i) => i),
   seed: 1,
-  payments: [],
 };
 
 describe("trip helpers", () => {

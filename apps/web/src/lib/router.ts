@@ -7,6 +7,7 @@ export type Route =
   | { name: "rides" }
   | { name: "receipt"; rideId: string; riderId: string | null }
   | { name: "trip"; tripId: string }
+  | { name: "driver"; tripId: string }
   | { name: "notFound" };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -20,6 +21,8 @@ export function parseRoute(pathname: string, search: string): Route {
   if (ride) return { name: "receipt", rideId: ride[1]!, riderId: new URLSearchParams(search).get("rider") };
   const trip = path.match(new RegExp(`^/trip/(${UUID})$`, "i"));
   if (trip) return { name: "trip", tripId: trip[1]! };
+  const driver = path.match(new RegExp(`^/trip/(${UUID})/driver$`, "i"));
+  if (driver) return { name: "driver", tripId: driver[1]! };
   return { name: "notFound" };
 }
 

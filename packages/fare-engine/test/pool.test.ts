@@ -180,7 +180,7 @@ describe.each(DEFAULT_SCHEDULES.map((v) => [v.label, v] as const))("1,000 random
         onBoard += s.kind === "pickup" ? 1 : -1;
         expect(onBoard).toBeLessThanOrEqual(vehicle.seats);
       }
-      for (const s of t.settlement) expect(t.estimates[s.paidAtStop]![s.passengerId]).toBeCloseTo(s.exact, 2);
+      for (const s of t.settlement) expect(t.estimates[s.getsOffAtStop]![s.passengerId]).toBeCloseTo(s.exact, 2);
     }
   });
 

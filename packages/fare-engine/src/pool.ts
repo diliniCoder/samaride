@@ -270,8 +270,8 @@ export interface PoolSettlement {
   saves: number;
   savesPercent: number;
   shared: boolean;
-  /** Index in the stop list where this passenger gets off and pays. */
-  paidAtStop: number;
+  /** Index in the stop list where this passenger gets off and settles with the driver. */
+  getsOffAtStop: number;
 }
 
 export interface PoolTrip {
@@ -388,7 +388,7 @@ export function simulatePoolTrip(args: {
       saves: solo - paid,
       savesPercent: solo > 0 ? round((100 * (solo - paid)) / solo, 0.1) : 0,
       shared: pr.shared,
-      paidAtStop: dropAt(p.id),
+      getsOffAtStop: dropAt(p.id),
     };
   });
 

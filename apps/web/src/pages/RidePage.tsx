@@ -3,7 +3,7 @@ import PlaceField from "../components/PlaceField";
 import VehicleIcon from "../components/VehicleIcon";
 import { Card, ErrorBox, inputClass, MapFallback, PrimaryButton, SecondaryButton } from "../components/ui";
 import type { MapMarker } from "../components/MapView";
-import { api, ApiError, type PaymentMethod, type Place, type TripQuote } from "../lib/api";
+import { api, ApiError, type Place, type TripQuote } from "../lib/api";
 import { saveRide, summarise } from "../lib/history";
 import { km, lkr, PRESET_PLACES } from "../lib/format";
 import { navigate } from "../lib/router";
@@ -31,7 +31,6 @@ export default function RidePage() {
   const [quote, setQuote] = useState<TripQuote | null>(null);
   const [vehicle, setVehicle] = useState("tuk");
   const [mode, setMode] = useState<"solo" | "share">("share");
-  const [payWith, setPayWith] = useState<PaymentMethod>("cash");
   const [busy, setBusy] = useState<"quote" | "book" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [triedPrices, setTriedPrices] = useState(false);
@@ -93,7 +92,7 @@ export default function RidePage() {
       } catch {
         /* private browsing: nothing to keep */
       }
-      const trip = await api.bookTrip({ vehicle, mode, pickup, dropoff, riderName: name.trim(), paymentMethod: payWith });
+      const trip = await api.bookTrip({ vehicle, mode, pickup, dropoff, riderName: name.trim() });
       saveRide(summarise(trip));
       navigate(`/trip/${trip.id}`);
     } catch (e) {
@@ -267,28 +266,9 @@ export default function RidePage() {
               </fieldset>
             )}
 
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-sm font-medium text-slate-700">Pay with</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: "cash", label: "Cash", note: "Pay the driver at your stop" },
-                    { id: "online", label: "Online", note: "Pay at your stop with PayHere (test mode)" },
-                  ] as const
-                ).map((m) => (
-                  <label
-                    key={m.id}
-                    className={`cursor-pointer rounded-xl border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-600 ${
-                      payWith === m.id ? "border-teal-600 bg-teal-50" : "border-slate-200 hover:bg-slate-50"
-                    }`}
-                  >
-                    <input type="radio" name="pay" value={m.id} checked={payWith === m.id} onChange={() => setPayWith(m.id)} className="sr-only" />
-                    <span className="block font-medium text-slate-900">{m.label}</span>
-                    <span className="mt-1 block text-xs text-slate-600">{m.note}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+              You settle your share with the driver when you get off. SamaRide shows each rider a slip with their share.
+            </p>
 
             <PrimaryButton type="button" className="mt-4" disabled={busy !== null || !option} onClick={() => void book()}>
               {busy === "book" ? "Booking…" : `Book ${mode === "share" ? "shared" : "solo"} ${label.toLowerCase()}`}

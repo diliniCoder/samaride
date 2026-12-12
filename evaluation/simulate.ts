@@ -101,7 +101,7 @@ async function main() {
     for (let i = 0; i < TRIPS_PER_VEHICLE; i++) {
       const { pickup, dropoff } = placeTrip(random, lengths.next());
       const trip = await buildTrip(
-        { vehicle: v.id, mode: v.canShare ? "share" : "solo", pickup, dropoff, riderName: "Booker", paymentMethod: "cash", seed: Math.floor(random() * 2 ** 32) },
+        { vehicle: v.id, mode: v.canShare ? "share" : "solo", pickup, dropoff, riderName: "Booker", seed: Math.floor(random() * 2 ** 32) },
         estimateRouter,
       );
       const pool = trip.pool;

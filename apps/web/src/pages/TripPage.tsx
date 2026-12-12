@@ -2,23 +2,22 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import VehicleIcon from "../components/VehicleIcon";
 import { Card, ErrorBox, MapFallback, PrimaryButton, SecondaryButton } from "../components/ui";
 import type { MapMarker } from "../components/MapView";
-import { api, ApiError, type Trip } from "../lib/api";
-import { saveRide, summarise } from "../lib/history";
+import { api, type Trip } from "../lib/api";
+import { isFinished, saveRide, summarise } from "../lib/history";
 import { km, lkr, riderColour } from "../lib/format";
 import { navigate } from "../lib/router";
-import { payHereResult, submitCheckout, waitForPayment, type PayHereResult } from "../lib/payhere";
 import { myLegs, myStops, mySettlement, onBoardAfter, passengerName, positionAt, stopLabel, tripEvents, type TripEvent } from "../lib/trip";
 import { useVehicles } from "../lib/useVehicles";
 
 const MapView = lazy(() => import("../components/MapView"));
 
-type Phase = "driver" | "riding" | "pay" | "receipt";
+type Phase = "driver" | "riding" | "slip";
 
 const DEMO_DRIVERS = ["Saman", "Nimal", "Ruwan", "Chaminda", "Priyantha", "Lasantha"];
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** One trip: meet the driver, watch the ride as people join, pay at your stop, then the receipt. */
+/** One trip: meet the driver, watch the ride as people join, then get your slip at your stop. */
 export default function TripPage({ tripId }: { tripId: string }) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,32 +35,39 @@ export default function TripPage({ tripId }: { tripId: string }) {
 
   if (error) return <ErrorBox>{error === "Trip not found" ? "We couldn't find this trip. The link may be wrong, or the demo server restarted." : error}</ErrorBox>;
   if (!trip) return <p className="text-slate-600">Loading your trip…</p>;
-  return (
-    <TripView
-      trip={trip}
-      onPaid={(t) => {
-        saveRide(summarise(t));
-        setTrip(t);
-      }}
-    />
-  );
+  return <TripView trip={trip} />;
 }
 
-function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
+/** Loads a trip for a page that only shows it, such as the driver's view. */
+function useTrip(tripId: string) {
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api
+      .trip(tripId)
+      .then((t) => live && setTrip(t))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [tripId]);
+  return { trip, error };
+}
+
+function TripView({ trip }: { trip: Trip }) {
   const { byId } = useVehicles();
   const vehicle = byId(trip.vehicle);
   const vehicleLabel = vehicle?.label ?? trip.vehicle;
   const mine = myStops(trip);
-  const paid = trip.payments.find((p) => p.passengerId === trip.riderId);
+  const finishedBefore = useMemo(() => isFinished(trip.id), [trip.id]);
   const events = useMemo(() => tripEvents(trip), [trip]);
 
-  // Back from PayHere's checkout page: go straight to paying at the drop-off.
-  const [fromPayHere] = useState<PayHereResult>(() => payHereResult(window.location.search));
-  const [phase, setPhase] = useState<Phase>(paid ? "receipt" : fromPayHere ? "pay" : "driver");
-  // Keep this ride in "Your rides" on this device (also when opened from a link).
+  const [phase, setPhase] = useState<Phase>(finishedBefore ? "slip" : "driver");
+  // Keep this ride in "Your rides" on this device (also when opened from a link), with the share once the slip is shown.
   useEffect(() => {
-    saveRide(summarise(trip));
-  }, [trip]);
+    saveRide(summarise(trip, phase === "slip"));
+  }, [trip, phase]);
   // The vehicle is between stop `leg` and stop `leg + 1`, `progress` (0 to 1) of the way.
   const [leg, setLeg] = useState(mine.pickup);
   const [progress, setProgress] = useState(0);
@@ -98,7 +104,7 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
     if (stop >= mine.dropoff) {
       setLeg(mine.dropoff);
       setProgress(0);
-      setPhase("pay");
+      setPhase("slip");
     } else {
       setLeg(stop);
       setProgress(0);
@@ -115,7 +121,7 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
     setSeen(events.filter((e) => e.stop <= mine.dropoff).reverse());
     setLeg(mine.dropoff);
     setProgress(0);
-    setPhase("pay");
+    setPhase("slip");
   };
 
   const vehicleAt = phase === "riding" ? positionAt(trip, leg, progress) : phase === "driver" ? positionAt(trip, mine.pickup, 0) : positionAt(trip, mine.dropoff, 0);
@@ -138,7 +144,7 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
       <div className="h-[34vh] min-h-[240px] lg:order-2 lg:sticky lg:top-20 lg:h-[calc(100vh-8rem)]">
         <Suspense fallback={<MapFallback />}>
-          <MapView markers={markers} path={trip.path} vehicleAt={phase === "receipt" ? undefined : vehicleAt} label="Map of your trip" />
+          <MapView markers={markers} path={trip.path} vehicleAt={phase === "slip" ? undefined : vehicleAt} label="Map of your trip" />
         </Suspense>
       </div>
       <div className="space-y-4 lg:order-1">
@@ -154,20 +160,9 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
             onSkip={skipToMyStop}
           />
         )}
-        {phase === "pay" && (
-          <PayCard
-            trip={trip}
-            fromPayHere={fromPayHere}
-            onPaid={(t) => {
-              if (fromPayHere) window.history.replaceState(null, "", `/trip/${t.id}`); // drop ?payhere= from the address
-              onPaid(t);
-              setPhase("receipt");
-            }}
-          />
-        )}
-        {phase === "receipt" && <ReceiptCard trip={trip} vehicleLabel={vehicleLabel} />}
+        {phase === "slip" && <SlipCard trip={trip} vehicleLabel={vehicleLabel} />}
 
-        {(phase === "riding" || phase === "pay") && seen.length > 0 && (
+        {phase === "riding" && seen.length > 0 && (
           <Card>
             <h2 className="text-sm font-semibold text-slate-900">On the way</h2>
             <ul className="mt-2 space-y-1.5 text-sm text-slate-700" aria-live="polite">
@@ -179,9 +174,9 @@ function TripView({ trip, onPaid }: { trip: Trip; onPaid: (t: Trip) => void }) {
             </ul>
           </Card>
         )}
-        {phase !== "receipt" && (
+        {phase !== "slip" && (
           <p className="text-xs text-slate-500">
-            Demo ride: the driver{trip.mode === "share" ? ", the other riders" : ""} and the payment are simulated.
+            Demo ride: the driver{trip.mode === "share" ? " and the other riders are" : " is"} simulated.
           </p>
         )}
       </div>
@@ -213,7 +208,7 @@ function DriverCard({ trip, vehicleLabel, onStart }: { trip: Trip; vehicleLabel:
           <dd className="text-lg font-semibold text-slate-900">{lkr(me.soloFare)}</dd>
         </div>
         <div className="rounded-xl bg-slate-50 p-3">
-          <dt className="text-slate-600">{trip.mode === "share" ? "You pay" : "Distance"}</dt>
+          <dt className="text-slate-600">{trip.mode === "share" ? "Your share" : "Distance"}</dt>
           <dd className="text-lg font-semibold text-slate-900">{trip.mode === "share" ? "Less, as people join" : km(me.soloKm)}</dd>
         </div>
       </dl>
@@ -260,7 +255,7 @@ function RidingCard(props: {
         </p>
       )}
 
-      <p className="mt-1 text-sm text-slate-600">{trip.paymentMethod === "cash" ? "Paying cash to the driver at your stop" : "Paying online at your stop (PayHere test mode)"}</p>
+      <p className="mt-1 text-sm text-slate-600">You settle your share with the driver when you get off.</p>
 
       <ol className="mt-4 space-y-2" aria-label="Stops">
         {stops.map((k) => {
@@ -293,144 +288,23 @@ function RidingCard(props: {
   );
 }
 
-/**
- * At the drop-off, as in ride apps. Cash: the rider pays the driver and taps to confirm.
- * Online: with PayHere set up, the rider pays on PayHere's sandbox page and comes back; PayHere tells the
- * server, which records it. Without PayHere keys, the online payment is simulated and goes through by itself.
- */
-function PayCard({ trip, onPaid, fromPayHere }: { trip: Trip; onPaid: (t: Trip) => void; fromPayHere: PayHereResult }) {
+/** Your slip at your stop: your share and how it was worked out. You settle it with the driver. */
+function SlipCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) {
   const me = mySettlement(trip);
-  const online = trip.paymentMethod === "online";
-  const [busy, setBusy] = useState(online);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(fromPayHere === "cancel" ? "You cancelled the PayHere payment. You can try again." : null);
-  const [checkout, setCheckout] = useState<{ action: string; fields: Record<string, string> } | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const started = useRef(false);
-  const isPaid = (t: Trip) => t.payments.some((p) => p.passengerId === trip.riderId);
-
-  const payNow = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      onPaid(await api.pay(trip.id, trip.riderId));
-    } catch (e) {
-      // If it went through already (for example a second tap), show the summary instead of an error.
-      const latest = await api.trip(trip.id).catch(() => null);
-      if (latest && isPaid(latest)) return onPaid(latest);
-      setError((e as ApiError).message);
-      setBusy(false);
-    }
-  };
-
-  const startOnline = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await api.onlineCheckout(trip.id);
-      if (result.mode === "simulated") return await payNow();
-      setCheckout({ action: result.action, fields: result.fields });
-      setBusy(false);
-    } catch (e) {
-      const latest = await api.trip(trip.id).catch(() => null);
-      if (latest && isPaid(latest)) return onPaid(latest);
-      setError((e as ApiError).message);
-      setBusy(false);
-    }
-  };
-
-  const confirmReturn = async () => {
-    setBusy(true);
-    setError(null);
-    setStatus("Waiting for PayHere to confirm your payment…");
-    const latest = await waitForPayment(() => api.trip(trip.id), isPaid);
-    setStatus(null);
-    if (latest) return onPaid(latest);
-    setError("PayHere hasn't confirmed this payment yet. If you finished paying, check again in a moment.");
-    setBusy(false);
-  };
-
-  useEffect(() => {
-    heading.current?.focus();
-    if (!online || started.current) return;
-    started.current = true;
-    if (fromPayHere === "return") void confirmReturn();
-    else if (fromPayHere === "cancel") setBusy(false);
-    else void startOnline();
-    // Runs once on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const title = !online
-    ? `You've arrived. Pay the driver ${lkr(me.pays)}`
-    : checkout
-      ? `You've arrived. Pay ${lkr(me.pays)} online`
-      : `You've arrived. Paying ${lkr(me.pays)} online…`;
-
-  return (
-    <Card>
-      <h1 ref={heading} tabIndex={-1} className="text-xl font-bold text-slate-900 focus:outline-none">
-        {title}
-      </h1>
-      {me.shared ? (
-        <p className="mt-1 text-sm text-slate-700">
-          Riding alone would have been {lkr(me.soloFare)}. Sharing saved you <strong>{lkr(me.saves)}</strong> ({me.savesPercent}%).
-        </p>
-      ) : (
-        <p className="mt-1 text-sm text-slate-700">{trip.mode === "share" ? "Nobody joined this time, so you pay the normal fare." : "The normal meter fare for your trip."}</p>
-      )}
-      {status && (
-        <p role="status" className="mt-3 text-sm text-slate-700">
-          {status}
-        </p>
-      )}
-      {error && (
-        <div className="mt-3">
-          <ErrorBox>{error}</ErrorBox>
-        </div>
-      )}
-      {!online && (
-        <PrimaryButton type="button" className="mt-4" disabled={busy} onClick={() => void payNow()}>
-          {busy ? "Saving…" : `I paid ${lkr(me.pays)} in cash`}
-        </PrimaryButton>
-      )}
-      {online && checkout && (
-        <>
-          <PrimaryButton type="button" className="mt-4" onClick={() => submitCheckout(checkout.action, checkout.fields)}>
-            Pay {lkr(me.pays)} with PayHere
-          </PrimaryButton>
-          <p className="mt-2 text-center text-xs text-slate-500">PayHere test mode: use one of PayHere's test cards. No real money moves.</p>
-        </>
-      )}
-      {online && !checkout && error && (
-        <PrimaryButton type="button" className="mt-4" disabled={busy} onClick={() => void (fromPayHere === "return" ? confirmReturn() : startOnline())}>
-          {busy ? "Checking…" : fromPayHere === "return" ? "Check again" : "Try paying again"}
-        </PrimaryButton>
-      )}
-      {!(online && checkout) && <p className="mt-2 text-center text-xs text-slate-500">Demo payment: no real money moves.</p>}
-    </Card>
-  );
-}
-
-function ReceiptCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) {
-  const me = mySettlement(trip);
-  const payment = trip.payments.find((p) => p.passengerId === trip.riderId);
   const legs = myLegs(trip);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   const others = trip.pool.settlement.filter((s) => s.passengerId !== trip.riderId);
 
   return (
     <Card>
       <p className="text-sm font-medium text-teal-800">
-        Trip summary · {vehicleLabel} · {new Date(payment?.paidAt ?? trip.createdAt).toLocaleString("en-LK")}
+        Your slip · {vehicleLabel} · {new Date(trip.createdAt).toLocaleString("en-LK")}
       </p>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">
-        {me.name} paid {lkr(me.pays)}
+      <h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-bold text-slate-900 focus:outline-none">
+        {me.name}, your share is {lkr(me.pays)}
       </h1>
-      <p className="text-sm text-slate-600">{payment?.method !== "online"
-          ? "Paid in cash to the driver"
-          : payment.provider === "payhere"
-            ? `Paid online with PayHere (test mode)${payment.reference ? ` · payment ${payment.reference}` : ""}`
-            : "Paid online (demo)"}</p>
+      <p className="text-sm text-slate-600">Settle this with the driver. SamaRide doesn't take payments.</p>
       {me.shared && (
         <p className="mt-1 text-sm text-slate-700">
           Alone it would have been {lkr(me.soloFare)}: saved {lkr(me.saves)} ({me.savesPercent}%).
@@ -472,7 +346,7 @@ function ReceiptCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string 
           <tfoot>
             <tr className="font-semibold">
               <td className="pt-2" colSpan={2}>
-                You paid (rounded to Rs 1)
+                Your share (rounded to Rs 1)
               </td>
               <td className="pt-2 text-right tabular-nums">{lkr(me.pays)}</td>
             </tr>
@@ -484,9 +358,17 @@ function ReceiptCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string 
 
       {others.length > 0 && (
         <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-          The driver earned {lkr(trip.pool.driverPay)}, at least the {lkr(Math.round(trip.pool.meter))} meter fare for the whole route. {others.map((o) => `${o.name} paid ${lkr(o.pays)}`).join(", ")}, and each paid less than riding alone.
+          The driver gets {lkr(trip.pool.driverPay)} in all, at least the {lkr(Math.round(trip.pool.meter))} meter fare for the whole route.{" "}
+          {others.map((o) => `${o.name}'s share is ${lkr(o.pays)}`).join(", ")}, and each is less than riding alone.
         </p>
       )}
+      <a
+        href={`/trip/${trip.id}/driver`}
+        onClick={(e) => (e.preventDefault(), navigate(`/trip/${trip.id}/driver`))}
+        className="mt-3 inline-block text-sm font-medium text-teal-800 underline underline-offset-2"
+      >
+        See how the driver's total adds up
+      </a>
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <PrimaryButton type="button" onClick={() => navigate("/")}>
@@ -498,4 +380,137 @@ function ReceiptCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string 
       </div>
     </Card>
   );
+}
+
+/** The driver's side of a trip: how the total is built from each stretch, who was on board and the pickup extras. */
+export function DriverPage({ tripId }: { tripId: string }) {
+  const { trip, error } = useTrip(tripId);
+  const { byId } = useVehicles();
+  if (error) return <ErrorBox>{error === "Trip not found" ? "We couldn't find this trip. The link may be wrong, or the demo server restarted." : error}</ErrorBox>;
+  if (!trip) return <p className="text-slate-600">Loading the trip…</p>;
+
+  const { pool } = trip;
+  const vehicleLabel = byId(trip.vehicle)?.label ?? trip.vehicle;
+  const rs = (n: number) => lkr(Math.round(n * 100) / 100);
+  const names = (ids: string[]) => ids.map((id) => (id === trip.riderId ? `${passengerName(trip, id)} (booked)` : passengerName(trip, id))).join(", ");
+  const extraPickups = pool.settlement.filter((s) => s.stopFee > 0).length;
+  const shareTotal = pool.settlement.reduce((sum, s) => sum + s.pays, 0);
+  const allGood = pool.checks.everyonePaysLess && pool.checks.driverGetsMeter && pool.checks.sharesAddUp;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Card>
+        <p className="text-sm font-medium text-teal-800">
+          Driver's view · {vehicleLabel} · {trip.mode === "share" ? "shared ride" : "solo ride"} · {km(pool.routeKm)}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold text-slate-900">The driver gets {lkr(pool.driverPay)}</h1>
+        <p className="mt-1 text-sm text-slate-700">
+          That is the {rs(pool.meter)} meter fare for the whole route
+          {pool.stopFees > 0 ? `, plus ${rs(pool.stopFees)} for ${extraPickups} extra pickup${extraPickups === 1 ? "" : "s"}` : ""}. The riders' shares add up to it exactly.
+        </p>
+        <p className={`mt-3 rounded-xl p-3 text-sm ${allGood ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900"}`} role="status">
+          {allGood
+            ? "Checked: the driver gets at least the meter fare, every rider who shared pays less than riding alone, and the shares add up."
+            : "One of the fairness checks failed for this trip."}
+        </p>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold text-slate-900">Each stretch of road</h2>
+        <p className="mt-1 text-sm text-slate-600">Every stretch costs the normal meter fare, split equally among the people on board.</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Meter fare for each stretch and who shared it</caption>
+            <thead className="text-xs text-slate-600">
+              <tr>
+                <th scope="col" className="py-1.5 pr-2 font-medium">Stretch</th>
+                <th scope="col" className="py-1.5 pr-2 font-medium">On board</th>
+                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Meter</th>
+                <th scope="col" className="py-1.5 text-right font-medium">Each</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {pool.legs.map((l, i) => (
+                <tr key={i}>
+                  <td className="py-2 pr-2">
+                    {driverStop(trip, l.from)} → {driverStop(trip, l.to)}
+                    <span className="block text-xs text-slate-500">{km(l.km)}</span>
+                  </td>
+                  <td className="py-2 pr-2">{l.onBoard.length ? names(l.onBoard) : "Nobody"}</td>
+                  <td className="py-2 pr-2 text-right tabular-nums">{rs(l.fare)}</td>
+                  <td className="py-2 text-right tabular-nums">{l.onBoard.length ? rs(l.each) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="font-semibold">
+              <tr>
+                <td className="pt-2" colSpan={2}>Meter fare for the route</td>
+                <td className="pt-2 pr-2 text-right tabular-nums">{rs(pool.meter)}</td>
+                <td />
+              </tr>
+              {pool.stopFees > 0 && (
+                <tr>
+                  <td className="pt-1" colSpan={2}>Extra pickups ({extraPickups})</td>
+                  <td className="pt-1 pr-2 text-right tabular-nums">{rs(pool.stopFees)}</td>
+                  <td />
+                </tr>
+              )}
+            </tfoot>
+          </table>
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold text-slate-900">Each rider's share</h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">What each rider owes the driver, and what riding alone would cost</caption>
+            <thead className="text-xs text-slate-600">
+              <tr>
+                <th scope="col" className="py-1.5 pr-2 font-medium">Rider</th>
+                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Stretches</th>
+                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Pickup extra</th>
+                <th scope="col" className="py-1.5 pr-2 text-right font-medium">Share</th>
+                <th scope="col" className="py-1.5 text-right font-medium">Alone</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {pool.settlement.map((s) => (
+                <tr key={s.passengerId}>
+                  <td className="py-2 pr-2">
+                    {s.name}
+                    {s.passengerId === trip.riderId && <span className="block text-xs text-slate-500">booked the ride</span>}
+                  </td>
+                  <td className="py-2 pr-2 text-right tabular-nums">{rs(s.legFare)}</td>
+                  <td className="py-2 pr-2 text-right tabular-nums">{s.stopFee > 0 ? rs(s.stopFee) : "–"}</td>
+                  <td className="py-2 pr-2 text-right font-semibold tabular-nums">{lkr(s.pays)}</td>
+                  <td className="py-2 text-right tabular-nums text-slate-600">{lkr(s.soloFare)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-semibold">
+                <td className="pt-2" colSpan={3}>Shares add up to</td>
+                <td className="pt-2 pr-2 text-right tabular-nums">{lkr(shareTotal)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-slate-600">Shares are rounded to Rs 1 so they add up exactly to what the driver gets.</p>
+      </Card>
+
+      <SecondaryButton type="button" onClick={() => navigate(`/trip/${trip.id}`)}>
+        Back to the slip
+      </SecondaryButton>
+    </div>
+  );
+}
+
+/** Stop names written for the driver, not for one rider. */
+function driverStop(trip: Trip, k: number): string {
+  const stop = trip.pool.stops[k];
+  if (!stop) return "";
+  const name = passengerName(trip, stop.passengerId);
+  return stop.kind === "pickup" ? `${name} gets on` : `${name} gets off`;
 }

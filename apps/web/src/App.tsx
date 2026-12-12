@@ -2,11 +2,11 @@ import BookingPage from "./pages/BookingPage";
 import HistoryPage from "./pages/HistoryPage";
 import ReceiptPage from "./pages/ReceiptPage";
 import RidePage from "./pages/RidePage";
-import TripPage from "./pages/TripPage";
+import TripPage, { DriverPage } from "./pages/TripPage";
 import { navigate, useRoute, type Route } from "./lib/router";
 
 const NAV: { href: string; label: string; route: Route["name"][] }[] = [
-  { href: "/", label: "Ride", route: ["ride", "trip"] },
+  { href: "/", label: "Ride", route: ["ride", "trip", "driver"] },
   { href: "/rides", label: "Your rides", route: ["rides"] },
   { href: "/split", label: "Split a fare", route: ["split", "receipt"] },
 ];
@@ -50,6 +50,7 @@ export default function App() {
       <main id="main" className="mx-auto max-w-6xl px-4 py-4 sm:py-6">
         {route.name === "ride" && <RidePage />}
         {route.name === "trip" && <TripPage key={route.tripId} tripId={route.tripId} />}
+        {route.name === "driver" && <DriverPage key={route.tripId} tripId={route.tripId} />}
         {route.name === "rides" && <HistoryPage />}
         {route.name === "split" && <BookingPage />}
         {route.name === "receipt" && <ReceiptPage rideId={route.rideId} riderId={route.riderId} />}
@@ -63,7 +64,7 @@ export default function App() {
         )}
       </main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500">
-        Student project. Drivers, other riders and payments are simulated. Map data © OpenStreetMap contributors.
+        Student project. Drivers and other riders are simulated. SamaRide takes no payments: riders settle with the driver. Map data © OpenStreetMap contributors.
       </footer>
     </div>
   );

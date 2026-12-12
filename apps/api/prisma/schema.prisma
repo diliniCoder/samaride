@@ -53,24 +53,6 @@ model Trip {
   driverPay     Int
   /// The trip as returned to the client (points, stops, legs, fares, route geometry).
   data          Json
-  payments      TripPayment[]
 
   @@index([createdAt])
-}
-
-/// A payment at drop-off: each passenger pays once. Cash is marked by the rider; Online is confirmed by
-/// PayHere's sandbox (provider "payhere") or simulated when no PayHere keys are set.
-model TripPayment {
-  id          String   @id @default(uuid()) @db.Uuid
-  tripId      String   @db.Uuid
-  passengerId String   @db.Uuid
-  method      String
-  amount      Int
-  provider    String   @default("simulated")
-  /// PayHere's payment id.
-  reference   String?
-  paidAt      DateTime @default(now())
-  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-
-  @@unique([tripId, passengerId])
 }

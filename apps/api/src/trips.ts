@@ -17,25 +17,10 @@ export interface TripPoint extends LatLng {
   label?: string;
 }
 
-export type PaymentMethod = "cash" | "online";
-
-export interface TripPayment {
-  passengerId: string;
-  method: PaymentMethod;
-  amount: number;
-  paidAt: string;
-  /** "payhere" when PayHere's sandbox confirmed it; "simulated" otherwise (cash, or Online without keys). */
-  provider: "simulated" | "payhere";
-  /** PayHere's payment id, when it came from PayHere. */
-  reference?: string;
-}
-
 /** A booked ride: the rider who booked, any simulated co-riders who joined, and the fares. */
 export interface Trip {
   vehicle: string;
   mode: "solo" | "share";
-  /** How the rider who booked pays, chosen before the ride. */
-  paymentMethod: PaymentMethod;
   /** The passenger who booked this trip (the person using the app). */
   riderId: string;
   /** Places used by the trip; passengers' pickup and dropoff are indexes into this list. */
@@ -53,7 +38,6 @@ export interface Trip {
 export interface StoredTrip extends Trip {
   id: string;
   createdAt: string;
-  payments: TripPayment[];
 }
 
 export class HttpError extends Error {
@@ -205,7 +189,6 @@ export async function buildTrip(input: TripRequest, router: Router): Promise<Tri
   return {
     vehicle: vehicle.id,
     mode: input.mode,
-    paymentMethod: input.paymentMethod,
     riderId: rider.id,
     points: keptPoints,
     pool: renumbered,

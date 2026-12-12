@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("book a shared tuk paying cash, ride, pay the driver and see it in your rides", async ({ page }) => {
+test("book a shared tuk, ride, get your slip at your stop and see it in your rides", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Where to?" })).toBeVisible();
 
@@ -10,7 +10,7 @@ test("book a shared tuk paying cash, ride, pay the driver and see it in your rid
 
   await expect(page.getByRole("radio", { name: /^Tuk/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^Share/ })).toBeChecked();
-  await expect(page.getByRole("radio", { name: /^Cash/ })).toBeChecked();
+  await expect(page.getByText("Pay with")).toHaveCount(0); // SamaRide takes no payments
   await page.getByRole("button", { name: "Book shared tuk" }).click();
 
   await expect(page).toHaveURL(/\/trip\/[0-9a-f-]{36}$/);
@@ -19,32 +19,36 @@ test("book a shared tuk paying cash, ride, pay the driver and see it in your rid
   await expect(page.getByText("Your fare now")).toBeVisible();
   await page.getByRole("button", { name: "Skip to my stop" }).click();
 
-  await expect(page.getByRole("heading", { name: /You've arrived\. Pay the driver Rs/ })).toBeVisible();
-  await page.getByRole("button", { name: /^I paid Rs .* in cash$/ }).click();
+  // At the stop: a slip with the share, and nothing to pay in the app.
+  await expect(page.getByRole("heading", { name: /^Dilini, your share is Rs/ })).toBeVisible();
+  await expect(page.getByText("Settle this with the driver.", { exact: false })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: /^Dilini paid Rs/ })).toBeVisible();
-  await expect(page.getByText("Paid in cash to the driver")).toBeVisible();
-
-  // Opening the trip again shows the summary, without paying twice.
+  // Opening the trip again shows the slip.
   await page.reload();
-  await expect(page.getByRole("heading", { name: /^Dilini paid Rs/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Dilini, your share is Rs/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Your rides" }).click();
   await expect(page.getByRole("heading", { name: "Your rides" })).toBeVisible();
   await expect(page.getByRole("link", { name: /University of Colombo to Maharagama/ })).toBeVisible();
 });
 
-test("without PayHere keys, an online payment goes through at the drop-off without a tap", async ({ page }) => {
+test("the driver's view shows the total adding up from each stretch", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Your name").fill("Nethmi");
   await page.getByLabel("drop-off", { exact: true }).selectOption("Nugegoda");
   await page.getByRole("button", { name: "See prices" }).click();
-  await page.getByText("Online", { exact: true }).click();
   await page.getByRole("button", { name: "Book shared tuk" }).click();
   await page.getByRole("button", { name: "Start the ride" }).click();
   await page.getByRole("button", { name: "Skip to my stop" }).click();
-  await expect(page.getByRole("heading", { name: /^Nethmi paid Rs/ })).toBeVisible();
-  await expect(page.getByText("Paid online (demo)")).toBeVisible();
+  await page.getByRole("link", { name: "See how the driver's total adds up" }).click();
+
+  await expect(page).toHaveURL(/\/trip\/[0-9a-f-]{36}\/driver$/);
+  await expect(page.getByRole("heading", { name: /^The driver gets Rs/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Each stretch of road" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Each rider's share" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Checked: the driver gets at least the meter fare");
+  await page.getByRole("button", { name: "Back to the slip" }).click();
+  await expect(page.getByRole("heading", { name: /^Nethmi, your share is Rs/ })).toBeVisible();
 });
 
 test("a bike can only go solo", async ({ page }) => {

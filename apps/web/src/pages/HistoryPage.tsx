@@ -44,10 +44,10 @@ export default function HistoryPage() {
                   </span>
                 </span>
                 <span className="text-right">
-                  {r.paid !== undefined ? (
+                  {r.share !== undefined ? (
                     <>
-                      <span className="block font-semibold text-slate-900">{lkr(r.paid)}</span>
-                      {r.paid < r.soloFare && <span className="block text-xs text-teal-800">saved {lkr(r.soloFare - r.paid)}</span>}
+                      <span className="block font-semibold text-slate-900">{lkr(r.share)}</span>
+                      {r.share < r.soloFare && <span className="block text-xs text-teal-800">saved {lkr(r.soloFare - r.share)}</span>}
                     </>
                   ) : (
                     <span className="block text-sm text-slate-600">Not finished</span>

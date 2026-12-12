@@ -25,7 +25,6 @@ interface TripBody {
   points: unknown[];
   path: [number, number][];
   stopPathIndex: number[];
-  payments: { passengerId: string; amount: number; method: string }[];
   pool: {
     stops: { passengerId: string; kind: string; point: number }[];
     passengers: { id: string }[];
@@ -118,27 +117,31 @@ describe("ride flow API", () => {
     expect((await book({ pickup: { lat: 51.5, lng: -0.12 } })).res.status).toBe(400);
   });
 
-  it("pays cash by default, as most tuk rides are paid", async () => {
-    const { trip } = await book({ mode: "solo" });
-    expect((trip as unknown as { paymentMethod: string }).paymentMethod).toBe("cash");
-    expect((await book({ paymentMethod: "qr" })).res.status).toBe(400);
+  it("handles no money: no payment step, so riders settle with the driver after the ride", async () => {
+    const { trip } = await book({ seed: 7 });
+    expect(trip).not.toHaveProperty("paymentMethod");
+    expect(trip).not.toHaveProperty("payments");
+    const res = await post(`/api/trips/${trip!.id}/payments`, { passengerId: trip!.riderId });
+    expect(res.status).toBe(404);
   });
 
-  it("takes one simulated payment per passenger, for the settled amount, with the method chosen at booking", async () => {
-    const { trip } = await book({ seed: 7, paymentMethod: "online" });
-    const me = trip!.pool.settlement[0]!;
-    const pay = (passengerId: string) => post(`/api/trips/${trip!.id}/payments`, { passengerId });
-
-    const first = await pay(me.passengerId);
-    expect(first.status).toBe(201);
-    const { payment } = (await first.json()) as { payment: { amount: number; method: string } };
-    expect(payment).toMatchObject({ amount: me.pays, method: "online", provider: "simulated" }); // the method chosen at booking
-    expect((await pay(me.passengerId)).status).toBe(409);
-    expect((await pay("00000000-0000-4000-8000-000000000000")).status).toBe(404);
-    expect((await pay("not-an-id")).status).toBe(400);
-
-    const again = (await (await fetch(`${base}/api/trips/${trip!.id}`)).json()) as { trip: TripBody };
-    expect(again.trip.payments).toEqual([expect.objectContaining({ passengerId: me.passengerId, method: "online", amount: me.pays })]);
+  it("gives the driver's view: the legs, who was on board and the pickup extras add up to the shares", async () => {
+    for (const seed of [3, 7, 11, 19]) {
+      const { trip } = await book({ seed });
+      const { legs, settlement, meter, stopFees, driverPay } = trip!.pool as unknown as {
+        legs: { fare: number; onBoard: string[]; each: number }[];
+        settlement: { passengerId: string; pays: number; stopFee: number }[];
+        meter: number;
+        stopFees: number;
+        driverPay: number;
+      };
+      const legTotal = legs.reduce((sum, l) => sum + l.fare, 0);
+      expect(legTotal).toBeCloseTo(meter, 1);
+      for (const l of legs) if (l.onBoard.length) expect(l.each * l.onBoard.length).toBeCloseTo(l.fare, 1);
+      expect(settlement.reduce((sum, s) => sum + s.stopFee, 0)).toBeCloseTo(stopFees, 1);
+      expect(settlement.reduce((sum, s) => sum + s.pays, 0)).toBe(driverPay);
+      expect(driverPay).toBeGreaterThanOrEqual(Math.floor(meter));
+    }
   });
 
   it("returns 404 for unknown or malformed trip ids", async () => {

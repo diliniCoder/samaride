@@ -40,15 +40,8 @@ const tripRequest = {
     pickup: point,
     dropoff: point,
     riderName: { type: "string", maxLength: 40, example: "Dilini" },
-    paymentMethod: { type: "string", enum: ["cash", "online"], default: "cash", description: "Chosen before the ride; online uses the PayHere sandbox when it is set up, otherwise it is simulated" },
     seed: { type: "integer", minimum: 0, maximum: 4294967295, description: "Replays the same simulated co-riders" },
   },
-} as const;
-
-const paymentRequest = {
-  type: "object",
-  required: ["passengerId", "method"],
-  properties: { passengerId: { type: "string", format: "uuid" } },
 } as const;
 
 const tripId = { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } } as const;
@@ -61,7 +54,7 @@ export const openApiDocument = {
     title: "SamaRide API",
     version: "1.0.0",
     description:
-      "Fair fares for shared rides. Ride flow (/api/trips): book solo or shared; in a shared ride each stretch of road is split equally among the people on board, every sharer pays less than riding alone and the driver earns at least the normal meter fare plus a fee for each extra pickup. Group split (/api/quotes, /api/rides): each rider pays their Shapley value. Co-riders and payments are simulated. Tuk rates follow the Western Province 2026 rates; other rates are examples.",
+      "Fair fares for shared rides. Ride flow (/api/trips): book solo or shared; in a shared ride each stretch of road is split equally among the people on board, every sharer pays less than riding alone and the driver earns at least the normal meter fare plus a fee for each extra pickup. Group split (/api/quotes, /api/rides): each rider pays their Shapley value. Co-riders are simulated. SamaRide handles no money: each passenger gets a slip and settles with the driver. Tuk rates follow the Western Province 2026 rates; other rates are examples.",
   },
   paths: {
     "/api/health": { get: { summary: "Health check", responses: { "200": { description: "Service is up" } } } },
@@ -99,40 +92,6 @@ export const openApiDocument = {
         summary: "A booked trip (used by the trip and receipt pages)",
         parameters: [tripId],
         responses: { "200": { description: "The trip" }, "404": { description: "Not found", content: { "application/json": { schema: error } } } },
-      },
-    },
-    "/api/trips/{id}/payments": {
-      post: {
-        summary: "Cash payment at drop-off, or simulated Online when PayHere is not set up (no money moves); once per passenger",
-        parameters: [tripId],
-        requestBody: { required: true, content: { "application/json": { schema: paymentRequest } } },
-        responses: {
-          "201": { description: "Payment recorded" },
-          "404": { description: "Trip or passenger not found", content: { "application/json": { schema: error } } },
-          "409": { description: "Already paid, or an Online trip that PayHere confirms", content: { "application/json": { schema: error } } },
-        },
-      },
-    },
-    "/api/trips/{id}/payhere/checkout": {
-      post: {
-        summary: "Signed form fields for PayHere's sandbox checkout page, or { mode: 'simulated' } without PayHere keys",
-        parameters: [tripId],
-        responses: {
-          "200": { description: "Checkout fields (the hash is made on the server; the secret is never sent)" },
-          "404": { description: "Trip not found", content: { "application/json": { schema: error } } },
-          "409": { description: "A cash trip, or already paid", content: { "application/json": { schema: error } } },
-        },
-      },
-    },
-    "/api/payhere/notify": {
-      post: {
-        summary: "PayHere's server-to-server payment result (form-encoded). Recorded only if md5sig, status 2, amount and LKR match",
-        requestBody: { required: true, content: { "application/x-www-form-urlencoded": { schema: { type: "object" } } } },
-        responses: {
-          "200": { description: "Handled; recorded is false for a repeat or a non-success status" },
-          "400": { description: "Bad signature, amount or currency", content: { "application/json": { schema: error } } },
-          "404": { description: "PayHere not set up, or trip not found", content: { "application/json": { schema: error } } },
-        },
       },
     },
     "/api/rides/{id}": {

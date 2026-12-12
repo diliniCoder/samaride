@@ -12,6 +12,7 @@ describe("routes", () => {
 
   it("reads trip and receipt links", () => {
     expect(parseRoute(`/trip/${id}`, "")).toEqual({ name: "trip", tripId: id });
+    expect(parseRoute(`/trip/${id}/driver`, "")).toEqual({ name: "driver", tripId: id });
     expect(parseRoute(`/ride/${id}`, "?rider=abc")).toEqual({ name: "receipt", rideId: id, riderId: "abc" });
   });
 
