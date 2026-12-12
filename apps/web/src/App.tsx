@@ -64,7 +64,7 @@ export default function App() {
         )}
       </main>
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500">
-        Student project. Drivers and other riders are simulated. SamaRide takes no payments: riders settle with the driver. Map data © OpenStreetMap contributors.
+        Student project. Drivers and other riders are simulated. Map data © OpenStreetMap contributors.
       </footer>
     </div>
   );

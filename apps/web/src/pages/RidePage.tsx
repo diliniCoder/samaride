@@ -266,10 +266,6 @@ export default function RidePage() {
               </fieldset>
             )}
 
-            <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-              You settle your share with the driver when you get off. SamaRide shows each rider a slip with their share.
-            </p>
-
             <PrimaryButton type="button" className="mt-4" disabled={busy !== null || !option} onClick={() => void book()}>
               {busy === "book" ? "Booking…" : `Book ${mode === "share" ? "shared" : "solo"} ${label.toLowerCase()}`}
             </PrimaryButton>

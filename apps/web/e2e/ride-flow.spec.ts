@@ -19,9 +19,9 @@ test("book a shared tuk, ride, get your slip at your stop and see it in your rid
   await expect(page.getByText("Your fare now")).toBeVisible();
   await page.getByRole("button", { name: "Skip to my stop" }).click();
 
-  // At the stop: a slip with the share, and nothing to pay in the app.
+  // At the stop: a slip with the share and how it was worked out, and nothing to pay in the app.
   await expect(page.getByRole("heading", { name: /^Dilini, your share is Rs/ })).toBeVisible();
-  await expect(page.getByText("Settle this with the driver.", { exact: false })).toBeVisible();
+  await expect(page.getByText("How your fare was worked out")).toBeVisible();
 
   // Opening the trip again shows the slip.
   await page.reload();

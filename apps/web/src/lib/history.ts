@@ -11,7 +11,7 @@ export interface RideSummary {
   mode: "solo" | "share";
   from: string;
   to: string;
-  /** Your share, once you reached your stop and got your slip. You settle it with the driver. */
+  /** Your share, once you reached your stop and got your slip. */
   share?: number;
   soloFare: number;
 }

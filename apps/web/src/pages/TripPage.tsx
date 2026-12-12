@@ -255,7 +255,6 @@ function RidingCard(props: {
         </p>
       )}
 
-      <p className="mt-1 text-sm text-slate-600">You settle your share with the driver when you get off.</p>
 
       <ol className="mt-4 space-y-2" aria-label="Stops">
         {stops.map((k) => {
@@ -288,7 +287,7 @@ function RidingCard(props: {
   );
 }
 
-/** Your slip at your stop: your share and how it was worked out. You settle it with the driver. */
+/** Your slip at your stop: your share and how it was worked out. */
 function SlipCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) {
   const me = mySettlement(trip);
   const legs = myLegs(trip);
@@ -304,7 +303,6 @@ function SlipCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) 
       <h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-bold text-slate-900 focus:outline-none">
         {me.name}, your share is {lkr(me.pays)}
       </h1>
-      <p className="text-sm text-slate-600">Settle this with the driver. SamaRide doesn't take payments.</p>
       {me.shared && (
         <p className="mt-1 text-sm text-slate-700">
           Alone it would have been {lkr(me.soloFare)}: saved {lkr(me.saves)} ({me.savesPercent}%).
