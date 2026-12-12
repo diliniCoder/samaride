@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import SplitResults from "../components/SplitResults";
 import { api, type Ride } from "../lib/api";
 import { riderColour, when } from "../lib/format";
+import { ErrorBox, MapFallback } from "../components/ui";
 
 const MapView = lazy(() => import("../components/MapView"));
 
@@ -14,7 +15,7 @@ export default function ReceiptPage({ rideId, riderId }: { rideId: string; rider
     api.ride(rideId).then(setRide).catch((e: Error) => setError(e.message));
   }, [rideId]);
 
-  if (error) return <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{error}</p>;
+  if (error) return <ErrorBox>{error}</ErrorBox>;
   if (!ride) return <p className="text-slate-600">Loading receipt…</p>;
 
   const rider = ride.riders.find((r) => r.id === riderId);
@@ -28,7 +29,7 @@ export default function ReceiptPage({ rideId, riderId }: { rideId: string; rider
         </p>
       </header>
       <div className="h-[300px]">
-        <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-slate-100" />}>
+        <Suspense fallback={<MapFallback />}>
           <MapView
             path={ride.path}
             markers={[

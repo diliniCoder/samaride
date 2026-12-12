@@ -300,8 +300,13 @@ function SlipCard({ trip, vehicleLabel }: { trip: Trip; vehicleLabel: string }) 
         {me.name}, your share is {lkr(me.pays)}
       </h1>
       {me.shared && (
-        <p className="mt-1 text-sm text-slate-700">
-          Alone it would have been {lkr(me.soloFare)}: saved {lkr(me.saves)} ({me.savesPercent}%).
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <span className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
+            You saved {lkr(me.saves)} ({me.savesPercent}%)
+          </span>
+          <span>
+            Alone: <s>{lkr(me.soloFare)}</s>
+          </span>
         </p>
       )}
 

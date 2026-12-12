@@ -4,12 +4,12 @@ import { Card, PrimaryButton } from "../components/ui";
 import { loadRides } from "../lib/history";
 import { lkr, when } from "../lib/format";
 import { navigate } from "../lib/router";
-
-const VEHICLE_NAMES: Record<string, string> = { bike: "Bike", tuk: "Tuk", mini: "Mini car", car: "Car" };
+import { useVehicles } from "../lib/useVehicles";
 
 /** Your rides on this device, newest first. Opening one shows its trip summary. */
 export default function HistoryPage() {
   const [rides] = useState(loadRides);
+  const { byId } = useVehicles();
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -39,7 +39,7 @@ export default function HistoryPage() {
                     {r.from} to {r.to}
                   </span>
                   <span className="block text-xs text-slate-600">
-                    {when(r.createdAt)} · {VEHICLE_NAMES[r.vehicle] ?? r.vehicle} ·{" "}
+                    {when(r.createdAt)} · {byId(r.vehicle)?.label ?? r.vehicle} ·{" "}
                     {r.mode === "share" ? "shared" : "solo"}
                   </span>
                 </span>
