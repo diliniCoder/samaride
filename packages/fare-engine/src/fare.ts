@@ -57,7 +57,7 @@ export const DEFAULT_SCHEDULES: VehicleType[] = [
     baseKm: 1,
     perKm: 140,
     perExtraStop: 40,
-    seats: 3,
+    seats: 4,
     canShare: true,
     rateSource: { label: "Example rate", asOf: "2026-12-12" },
   },

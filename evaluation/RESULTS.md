@@ -16,7 +16,7 @@ people asking to join along the route, so these numbers describe the app itself,
 |---|---|---|---|---|---|---|---|---|---|
 | Bike | 1,000 | solo only | - | - | - | - | - | 0 | 0 |
 | Tuk | 1,000 | 98.4% | 3.2 | 48.4% (lowest 1.2%) | Rs 180 | 0.23 km (most 1.26 km) | +13% (lowest +2.7%) | 0 | 0 |
-| Mini car | 1,000 | 99% | 3.2 | 55.1% (lowest 0.7%) | Rs 281 | 0.24 km (most 1.33 km) | +10.3% (lowest +2.2%) | 0 | 0 |
+| Mini car | 1,000 | 99% | 4.1 | 61.5% (lowest 2.1%) | Rs 319 | 0.33 km (most 1.33 km) | +13.4% (lowest +3.3%) | 0 | 0 |
 | Car | 1,000 | 98.4% | 4.1 | 62.4% (lowest 1.6%) | Rs 387 | 0.32 km (most 1.31 km) | +13.8% (lowest +3.4%) | 0 | 0 |
 
 Rule 1: every sharer pays less than riding alone. Rule 2: the driver earns at least the meter fare for the route.
@@ -25,7 +25,7 @@ Both rules held on every ride, and every ride's fares added up exactly to the dr
 ## Why people could not join
 
 - Tuk: no free seat 1425, ride would get too long 198, someone's fare would rise 105, too far off the route 3, nobody would save 3
-- Mini car: no free seat 1427, ride would get too long 227, someone's fare would rise 83, too far off the route 11, nobody would save 5
+- Mini car: no free seat 1053, ride would get too long 663, someone's fare would rise 146, too far off the route 16, nobody would save 8
 - Car: no free seat 1039, ride would get too long 655, someone's fare would rise 164, too far off the route 17, nobody would save 3
 
 ## Limits

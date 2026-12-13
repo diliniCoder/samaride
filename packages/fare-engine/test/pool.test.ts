@@ -37,7 +37,7 @@ describe("rates", () => {
     expect(DEFAULT_SCHEDULES.map((v) => [v.id, v.canShare, v.seats])).toEqual([
       ["bike", false, 1],
       ["tuk", true, 3],
-      ["mini", true, 3],
+      ["mini", true, 4],
       ["car", true, 4],
     ]);
   });

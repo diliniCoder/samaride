@@ -38,8 +38,8 @@ design; it shows how a Share option could work inside a normal booking flow.
 ### What I built
 
 **Ride flow** (`/`): choose pickup and drop-off on the map, pick a bike, tuk, mini car or car,
-then Solo or Share. A bike has one passenger seat, so it is solo only; a tuk and a mini car take 3
-passengers and a car takes 4. The trip screen shows your fare dropping as people get on, and you
+then Solo or Share. A bike has one passenger seat, so it is solo only; a tuk takes 3 passengers,
+and a mini car and a car take 4. The trip screen shows your fare dropping as people get on, and you
 can cancel before the ride starts. At your stop you get a **slip** with your share, how much you
 saved against riding alone, and how it was worked out. A **driver's view** (`/trip/<id>/driver`)
 shows how the driver's total adds up from each stretch of road. **Your rides** (`/rides`) keeps
@@ -87,7 +87,7 @@ I simulated 1,000 rides per vehicle in Colombo through the same code the app use
 | Vehicle | Someone joined | Sharer saving (median) | Driver earns over meter (median) | Rules broken |
 |---|---|---|---|---|
 | Tuk | 98.4% | 48.4% | +13% | 0 |
-| Mini car | 99% | 55.1% | +10.3% | 0 |
+| Mini car | 99% | 61.5% | +13.4% | 0 |
 | Car | 98.4% | 62.4% | +13.8% | 0 |
 
 Both rules held on every one of the 3,000 shared rides. Co-riders are simulated, so real demand
