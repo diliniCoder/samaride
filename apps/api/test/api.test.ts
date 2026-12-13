@@ -130,4 +130,36 @@ describe("config", () => {
     expect(loadConfig({ RATE_LIMIT_PER_MINUTE: "1000" }).RATE_LIMIT_PER_MINUTE).toBe(1000);
     expect(() => loadConfig({ RATE_LIMIT_PER_MINUTE: "0" })).toThrow();
   });
+
+  it("trusts the hosting proxy only on Vercel or when asked", async () => {
+    const { loadConfig } = await import("../src/config.js");
+    expect(loadConfig({}).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ VERCEL: "1" }).TRUST_PROXY).toBe(true);
+    expect(loadConfig({ VERCEL: "1", TRUST_PROXY: "false" }).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ TRUST_PROXY: "true" }).TRUST_PROXY).toBe(true);
+  });
+});
+
+describe("production app", () => {
+  it("needs a database in production", async () => {
+    const { buildApp } = await import("../src/production.js");
+    const { loadConfig } = await import("../src/config.js");
+    await expect(buildApp(loadConfig({ NODE_ENV: "production" }))).rejects.toThrow("DATABASE_URL is required");
+  });
+
+  it("counts each client behind the hosting proxy for the rate limit", async () => {
+    const { buildApp } = await import("../src/production.js");
+    const { loadConfig } = await import("../src/config.js");
+    const app = await buildApp(loadConfig({ VERCEL: "1", ROUTING: "estimate", RATE_LIMIT_PER_MINUTE: "1" }));
+    expect(app.get("trust proxy")).toBe(1);
+    const proxied = app.listen(0);
+    await new Promise((r) => proxied.once("listening", r));
+    const url = `http://127.0.0.1:${(proxied.address() as AddressInfo).port}/api/health`;
+    const from = (ip: string) => fetch(url, { headers: { "X-Forwarded-For": ip } }).then((r) => r.status);
+    try {
+      expect([await from("203.0.113.1"), await from("203.0.113.1"), await from("203.0.113.2")]).toEqual([200, 429, 200]);
+    } finally {
+      proxied.close();
+    }
+  });
 });

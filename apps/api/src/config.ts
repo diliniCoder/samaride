@@ -13,12 +13,17 @@ const EnvSchema = z.object({
   OSRM_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
   /** Requests each client may make per minute. The browser tests raise it, since they all come from one address. */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(60),
+  /** Trust one proxy hop for the client's address. On by default on Vercel, which sets VERCEL=1. */
+  TRUST_PROXY: z
+    .enum(["true", "false", "1", "0"])
+    .optional()
+    .transform((v) => v === "true" || v === "1"),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = EnvSchema.safeParse(env);
+  const parsed = EnvSchema.safeParse({ TRUST_PROXY: env.VERCEL ? "true" : undefined, ...env });
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment configuration: ${problems}`);
