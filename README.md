@@ -1,5 +1,7 @@
 # SamaRide: Fair Share Ride
 
+[![Tests](https://github.com/diliniCoder/samaride/actions/workflows/ci.yml/badge.svg)](https://github.com/diliniCoder/samaride/actions/workflows/ci.yml)
+
 SamaRide is a ride app idea with one extra button: **Share**. People going the same way ride
 together, and the fare is split fairly the moment each person gets on. Two rules hold on every
 shared ride:
@@ -152,23 +154,38 @@ files and the API runs as one serverless function (`api/index.mjs`). Trips are s
 
 If the database is missing, the build stops with a message saying so.
 
-## Test
+## Running the tests
+
+You need Node.js 20 or newer. No database is needed: the tests use an in-memory store.
 
 ```bash
-npm test            # unit + API tests (Vitest)
+npm install     # also builds the fare engine
+npm test        # 88 tests: fare engine, API and web helpers
+```
+
+What the 88 tests check:
+
+- **Fare engine (42):** the worked example below, meter fares and rounding (shares always add up
+  to the fare), who may join a shared ride, the Shapley split, and 1,000 random rides per vehicle
+  checking that every sharer pays less than riding alone and the driver earns at least the meter fare.
+- **API (29):** booking solo and shared rides, saving them and reading them back, input checks,
+  places outside Sri Lanka, unknown ids, road routing with a fallback, the rate limit and the
+  production settings.
+- **Web (17):** the trip, ride history and formatting helpers behind the screens.
+
+More checks:
+
+```bash
 npm run typecheck
 npm run lint
 npx playwright install chromium   # once
-npm run test:e2e    # browser tests (starts API + web)
+npm run test:e2e    # 13 browser tests on desktop and phone: book, ride, slip, cancel, driver's view, split
 npm run evaluate    # 1,000 simulated rides per vehicle, writes evaluation/RESULTS.md
 ```
 
-Current counts: 42 fare engine tests, 29 API tests, 17 web tests and 13 browser tests (desktop and
-phone).
-
-The fare engine's tests include the worked example below and 1,000 random rides per vehicle,
-checking that every sharer pays less than riding alone, the driver earns at least the meter fare,
-and the fares add up to the driver's pay. See [evaluation/RESULTS.md](evaluation/RESULTS.md) for the larger run.
+GitHub Actions runs the lint, type checks, all tests and the browser tests on every push to
+`main` and every pull request; the badge at the top shows the latest result. See
+[evaluation/RESULTS.md](evaluation/RESULTS.md) for the larger simulation.
 
 ## API
 
