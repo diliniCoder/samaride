@@ -1,42 +1,103 @@
 # SamaRide: Fair Share Ride
 
-Ride apps let you book a tuk or a car alone. SamaRide adds a **Share** option: people going the
-same way ride together, and the fare is split fairly the moment each person gets on. Two rules
-hold on every shared ride:
+SamaRide is a ride app idea with one extra button: **Share**. People going the same way ride
+together, and the fare is split fairly the moment each person gets on. Two rules hold on every
+shared ride:
 
 1. **Every passenger pays less than riding alone.**
 2. **The driver earns at least the normal meter fare** for the route, plus a small fee for each extra pickup.
 
-The idea came from a Facebook comment wishing a Sri Lankan ride app let strangers share a tuk and split the fare.
+> Student portfolio project. SamaRide is not affiliated with any ride-hailing company. Drivers and
+> the other riders are simulated, and the app takes no payments. Tuk fares follow the Western
+> Province meter rate from 24 March 2026 (Rs 110 first km, Rs 90 per km after); bike, mini car and
+> car rates are examples (`packages/fare-engine/src/fare.ts`).
 
-**Ride flow** (`/`): choose pickup and drop-off, pick a bike, tuk, mini car or car, then Solo or
-Share (a bike has one passenger seat, so it is solo only). In a shared ride each stretch of road
-costs the normal meter fare, split equally among the people in the vehicle at that time. A person
-can join only if their pickup and stop are within 500 m of the route, nobody's ride gets more than
-20% (and 1.5 km) longer, nobody's fare goes up and everyone on board saves money. The trip screen
-shows the fare dropping as people get on. SamaRide takes no
-payments: at your stop you get a **slip** with your share and how it was worked out, and you settle
-it with the driver. A **driver's view** (`/trip/<id>/driver`) shows how the driver's total adds up
-from each stretch, who was on board, the pickup extras and each rider's share. **Your rides**
-(`/rides`) keeps your slips on your device.
+## Case study
+
+### The problem
+
+In Sri Lanka a tuk is often the easiest way to get somewhere, but riding alone is expensive, and
+people already share tuks informally with friends going the same way. Ride apps only let one
+person book a vehicle. When strangers do share, nobody knows a fair price: the person who got on
+first feels they are paying for everyone, and the driver worries about losing money on the detour.
+
+### Where the idea came from
+
+The idea came from a comment on Facebook: someone wished their ride app let strangers share a tuk
+and split the fare. SamaRide is my answer to that comment. It does not copy any app's brand or
+design; it shows how a Share option could work inside a normal booking flow.
+
+### Who it is for
+
+- **Riders** who travel short city trips and want to pay less without bargaining.
+- **Drivers** who need to know a shared ride never pays less than the meter.
+- **Friends riding together** who want to split one fare fairly at the end (the Split a fare tool).
+
+### What I built
+
+**Ride flow** (`/`): choose pickup and drop-off on the map, pick a bike, tuk, mini car or car,
+then Solo or Share. A bike has one passenger seat, so it is solo only; a tuk and a mini car take 3
+passengers and a car takes 4. The trip screen shows your fare dropping as people get on, and you
+can cancel before the ride starts. At your stop you get a **slip** with your share, how much you
+saved against riding alone, and how it was worked out. A **driver's view** (`/trip/<id>/driver`)
+shows how the driver's total adds up from each stretch of road. **Your rides** (`/rides`) keeps
+your slips on your device.
 
 **Split a fare** (`/split`): friends already riding together from one pickup split the fare with
-the **Shapley value** from cooperative game theory. For each group of riders it computes the cost
-of the shortest route that drops all of them (exact Held-Karp routing), then charges each rider the
-**average extra fare they add over every order in which the group could have formed**. This is the
-only split that
+the **Shapley value** from cooperative game theory (explained below).
 
-- adds up exactly to the fare (efficiency),
-- charges riders with identical trips the same (symmetry),
-- charges nothing to a rider who adds no cost (null player), and
-- treats each part of the fare consistently (additivity).
+### Design decisions
 
-> Student project. SamaRide is not affiliated with any ride-hailing company. Drivers, other riders
-> and payments are simulated. Tuk fares follow the Western Province meter rate from 24 March 2026
-> (Rs 110 first km, Rs 90 per km after); bike, mini car and car rates are examples
-> (`packages/fare-engine/src/fare.ts`).
+- **Split each stretch of road, not the whole trip.** Each stretch costs the normal meter fare,
+  split equally among the people on board at that time. This is easy to explain on a slip and it
+  is the Shapley value for a fixed route, so it is provably fair.
+- **A newcomer can join only if nobody loses.** Their pickup and stop must be within 500 m of the
+  route, nobody's ride may get more than 20% (and 1.5 km) longer, nobody's fare may go up, and
+  everyone on board must save at least Rs 2. This keeps both rules true as people join one by one.
+- **No payments in the app.** I first built cash, card and a payment gateway sandbox, then took
+  them out. Riders already settle with the driver at the stop, and handling money would bring
+  refunds and disputes that a student project cannot handle responsibly. Each rider gets a slip
+  instead.
+- **Shares are rounded to whole rupees** with the largest-remainder method, so they still add up
+  exactly to what the driver is owed.
+- **Free map services.** OpenStreetMap tiles and OSRM road distances, with a straight-line
+  estimate (x 1.3) if routing is down, so the app still works.
 
-![Fair split for three riders](docs/sr-quote.png)
+### Usability review and fixes
+
+I reviewed every screen against usability heuristics and accessibility basics on desktop and
+phone, then fixed what I found:
+
+- A bottom tab bar on phones, so the main pages are one tap away.
+- A Cancel ride button before the trip starts, so a booking can be undone.
+- The vehicle list shows the most a shared seat can cost, not only the solo fare.
+- Every input has a proper label, errors are announced to screen readers, and buttons are at
+  least 44 px for touch.
+- Dates are shown in a local, readable format on slips, history and receipts.
+- A "You saved Rs X" badge on the slip, next to the struck-out solo price.
+- One consistent card, button and input style across all pages.
+
+### Results
+
+I simulated 1,000 rides per vehicle in Colombo through the same code the app uses
+([evaluation/RESULTS.md](evaluation/RESULTS.md)):
+
+| Vehicle | Someone joined | Sharer saving (median) | Driver earns over meter (median) | Rules broken |
+|---|---|---|---|---|
+| Tuk | 98.4% | 48.4% | +13% | 0 |
+| Mini car | 99% | 55.1% | +10.3% | 0 |
+| Car | 98.4% | 62.4% | +13.8% | 0 |
+
+Both rules held on every one of the 3,000 shared rides. Co-riders are simulated, so real demand
+would decide how often a ride is actually shared.
+
+### What I learned
+
+- Fairness has to be defined before it can be coded. Writing the two rules first made every later
+  decision (who may join, how to round) a yes or no question.
+- Removing a feature can improve a product. Taking payments out made the app simpler and safer.
+- Tests that check the rules on thousands of random rides found edge cases that hand-made examples
+  missed.
 
 ## Architecture
 
@@ -56,7 +117,7 @@ samaride/
 | Road distances | OSRM (OpenStreetMap routing); falls back to straight-line x 1.3 if unavailable |
 | Security | Helmet headers, rate limiting, CORS allow-list, request size limit, service area limited to Sri Lanka, no internal errors leaked |
 | Tests | Vitest (engine, API, web helpers), Playwright end-to-end (desktop + mobile) |
-| Delivery | Docker Compose (Postgres + API + Nginx web), GitHub Actions CI (lint, type-check, tests, e2e) |
+| Delivery | Vercel (web + API as one serverless function) with Neon Postgres; Docker Compose for local; GitHub Actions CI (lint, type-check, tests, e2e) |
 
 ## Run it
 
@@ -75,6 +136,20 @@ No Docker? Leave `DATABASE_URL` empty in `apps/api/.env`: rides are then kept in
 Everything in containers: `docker compose up --build`, then open http://localhost:8080
 (API docs: http://localhost:8080/api/docs).
 
+## Put it live (free)
+
+The repo deploys to [Vercel](https://vercel.com) as one project: the web app is served as static
+files and the API runs as one serverless function (`api/index.mjs`). Trips are stored in a free
+[Neon](https://neon.com) Postgres database.
+
+1. In Vercel, **Add New Project** and import this repository. Leave the settings as they are:
+   `vercel.json` sets the build.
+2. In the project's **Storage** tab, create a Neon Postgres database and connect it to the project.
+   This adds `DATABASE_URL`.
+3. **Deploy** (or redeploy). The build creates the database tables, then builds the API and the web app.
+
+If the database is missing, the build stops with a message saying so.
+
 ## Test
 
 ```bash
@@ -85,6 +160,9 @@ npx playwright install chromium   # once
 npm run test:e2e    # browser tests (starts API + web)
 npm run evaluate    # 1,000 simulated rides per vehicle, writes evaluation/RESULTS.md
 ```
+
+Current counts: 42 fare engine tests, 29 API tests, 17 web tests and 13 browser tests (desktop and
+phone).
 
 The fare engine's tests include the worked example below and 1,000 random rides per vehicle,
 checking that every sharer pays less than riding alone, the driver earns at least the meter fare,
@@ -140,6 +218,8 @@ already fixed, so it fits the group split below. A newcomer is accepted only if 
 up, which keeps both rules true as people join one by one.
 
 ## How the group split works
+
+![Fair split for three riders](docs/sr-quote.png)
 
 For riders N = {1..n}, let c(S) be the fare of the shortest route from the pickup that drops
 every rider in S. Rider i pays
