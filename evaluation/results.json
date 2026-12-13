@@ -69,30 +69,30 @@
       "label": "Mini car",
       "trips": 1000,
       "sharedTrips": 990,
-      "avgPassengersWhenShared": 3.2,
+      "avgPassengersWhenShared": 4.1,
       "sharerSavingPercent": {
-        "mean": 50.9,
-        "median": 55.1,
-        "min": 0.7
+        "mean": 57,
+        "median": 61.5,
+        "min": 2.1
       },
       "bookerSavingRs": {
-        "mean": 352,
-        "median": 281
+        "mean": 409,
+        "median": 319
       },
       "extraKmForBooker": {
-        "mean": 0.24,
+        "mean": 0.33,
         "max": 1.33
       },
       "driverExtraPercent": {
-        "mean": 10.3,
-        "min": 2.2
+        "mean": 13.4,
+        "min": 3.3
       },
       "refusals": {
-        "full": 1427,
-        "raises-price": 83,
-        "detour": 227,
-        "off-route": 11,
-        "no-saving": 5
+        "full": 1053,
+        "detour": 663,
+        "raises-price": 146,
+        "no-saving": 8,
+        "off-route": 16
       },
       "rule1Broken": 0,
       "rule2Broken": 0,

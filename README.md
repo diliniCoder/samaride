@@ -1,11 +1,15 @@
 # SamaRide: Fair Share Ride
 
+[![Tests](https://github.com/diliniCoder/samaride/actions/workflows/ci.yml/badge.svg)](https://github.com/diliniCoder/samaride/actions/workflows/ci.yml)
+
 SamaRide is a ride app idea with one extra button: **Share**. People going the same way ride
 together, and the fare is split fairly the moment each person gets on. Two rules hold on every
 shared ride:
 
 1. **Every passenger pays less than riding alone.**
 2. **The driver earns at least the normal meter fare** for the route, plus a small fee for each extra pickup.
+
+**Live demo:** https://samaride-beta.vercel.app (API docs: https://samaride-beta.vercel.app/api/docs)
 
 > Student portfolio project. SamaRide is not affiliated with any ride-hailing company. Drivers and
 > the other riders are simulated, and the app takes no payments. Tuk fares follow the Western
@@ -36,8 +40,8 @@ design; it shows how a Share option could work inside a normal booking flow.
 ### What I built
 
 **Ride flow** (`/`): choose pickup and drop-off on the map, pick a bike, tuk, mini car or car,
-then Solo or Share. A bike has one passenger seat, so it is solo only; a tuk and a mini car take 3
-passengers and a car takes 4. The trip screen shows your fare dropping as people get on, and you
+then Solo or Share. A bike has one passenger seat, so it is solo only; a tuk takes 3 passengers,
+and a mini car and a car take 4. The trip screen shows your fare dropping as people get on, and you
 can cancel before the ride starts. At your stop you get a **slip** with your share, how much you
 saved against riding alone, and how it was worked out. A **driver's view** (`/trip/<id>/driver`)
 shows how the driver's total adds up from each stretch of road. **Your rides** (`/rides`) keeps
@@ -85,7 +89,7 @@ I simulated 1,000 rides per vehicle in Colombo through the same code the app use
 | Vehicle | Someone joined | Sharer saving (median) | Driver earns over meter (median) | Rules broken |
 |---|---|---|---|---|
 | Tuk | 98.4% | 48.4% | +13% | 0 |
-| Mini car | 99% | 55.1% | +10.3% | 0 |
+| Mini car | 99% | 61.5% | +13.4% | 0 |
 | Car | 98.4% | 62.4% | +13.8% | 0 |
 
 Both rules held on every one of the 3,000 shared rides. Co-riders are simulated, so real demand
@@ -150,23 +154,38 @@ files and the API runs as one serverless function (`api/index.mjs`). Trips are s
 
 If the database is missing, the build stops with a message saying so.
 
-## Test
+## Running the tests
+
+You need Node.js 20 or newer. No database is needed: the tests use an in-memory store.
 
 ```bash
-npm test            # unit + API tests (Vitest)
+npm install     # also builds the fare engine
+npm test        # 88 tests: fare engine, API and web helpers
+```
+
+What the 88 tests check:
+
+- **Fare engine (42):** the worked example below, meter fares and rounding (shares always add up
+  to the fare), who may join a shared ride, the Shapley split, and 1,000 random rides per vehicle
+  checking that every sharer pays less than riding alone and the driver earns at least the meter fare.
+- **API (29):** booking solo and shared rides, saving them and reading them back, input checks,
+  places outside Sri Lanka, unknown ids, road routing with a fallback, the rate limit and the
+  production settings.
+- **Web (17):** the trip, ride history and formatting helpers behind the screens.
+
+More checks:
+
+```bash
 npm run typecheck
 npm run lint
 npx playwright install chromium   # once
-npm run test:e2e    # browser tests (starts API + web)
+npm run test:e2e    # 13 browser tests on desktop and phone: book, ride, slip, cancel, driver's view, split
 npm run evaluate    # 1,000 simulated rides per vehicle, writes evaluation/RESULTS.md
 ```
 
-Current counts: 42 fare engine tests, 29 API tests, 17 web tests and 13 browser tests (desktop and
-phone).
-
-The fare engine's tests include the worked example below and 1,000 random rides per vehicle,
-checking that every sharer pays less than riding alone, the driver earns at least the meter fare,
-and the fares add up to the driver's pay. See [evaluation/RESULTS.md](evaluation/RESULTS.md) for the larger run.
+GitHub Actions runs the lint, type checks, all tests and the browser tests on every push to
+`main` and every pull request; the badge at the top shows the latest result. See
+[evaluation/RESULTS.md](evaluation/RESULTS.md) for the larger simulation.
 
 ## API
 
