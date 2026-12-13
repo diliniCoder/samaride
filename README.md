@@ -7,6 +7,8 @@ shared ride:
 1. **Every passenger pays less than riding alone.**
 2. **The driver earns at least the normal meter fare** for the route, plus a small fee for each extra pickup.
 
+**Live demo:** https://samaride-beta.vercel.app (API docs: https://samaride-beta.vercel.app/api/docs)
+
 > Student portfolio project. SamaRide is not affiliated with any ride-hailing company. Drivers and
 > the other riders are simulated, and the app takes no payments. Tuk fares follow the Western
 > Province meter rate from 24 March 2026 (Rs 110 first km, Rs 90 per km after); bike, mini car and
