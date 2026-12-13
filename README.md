@@ -95,6 +95,23 @@ I simulated 1,000 rides per vehicle in Colombo through the same code the app use
 Both rules held on every one of the 3,000 shared rides. Co-riders are simulated, so real demand
 would decide how often a ride is actually shared.
 
+#### On real ride-sharing demand (Chicago)
+
+No public Sri Lankan ride-hail trip data exists, so I tested the matching and the fare rules on real
+demand from the City of Chicago's open ride-hail data: all **5,348 riders who agreed to share** on a
+weekday morning (16 Oct 2019, 7-10 am). The app's own fare engine decided who could ride together
+([evaluation/CHICAGO_RESULTS.md](evaluation/CHICAGO_RESULTS.md)):
+
+| Vehicle | Riders who shared | Vehicle-km saved | Sharer saving (median) | Equal split: sharers who would pay more than riding alone | SamaRide rules broken |
+|---|---|---|---|---|---|
+| Tuk (3 seats) | 77.4% | 25.7% | 38.7% | 28.9% | 0 |
+| Car (4 seats) | 80% | 28.9% | 45.9% | 26.7% | 0 |
+
+- Splitting each shared fare **equally** would have made about **1 in 4 sharers pay as much as or more
+  than riding alone**. With SamaRide's split, nobody did, and every driver earned at least the meter.
+- Limits: Chicago is not Colombo; places are area centres and roads are estimated, so the share rate
+  is an upper estimate (Uber/Lyft actually matched 66% of these riders).
+
 ### What I learned
 
 - Fairness has to be defined before it can be coded. Writing the two rules first made every later
@@ -181,6 +198,7 @@ npm run lint
 npx playwright install chromium   # once
 npm run test:e2e    # 13 browser tests on desktop and phone: book, ride, slip, cancel, driver's view, split
 npm run evaluate    # 1,000 simulated rides per vehicle, writes evaluation/RESULTS.md
+npm run evaluate:chicago  # real Chicago ride-sharing demand, writes evaluation/CHICAGO_RESULTS.md
 ```
 
 GitHub Actions runs the lint, type checks, all tests and the browser tests on every push to
@@ -251,7 +269,8 @@ largest-remainder method so they still add up to the fare.
 
 ## Limitations and next steps
 
-- Other riders and drivers are simulated: there is no matching of real bookings or GPS.
+- Other riders and drivers are simulated in the app: there is no matching of real bookings or GPS.
+  The matching rules were tested offline on real Chicago demand, not on Sri Lankan trips.
 - SamaRide handles no money on purpose: riders settle with the driver, so there are no refunds or
   disputes to handle. In a real product, payment would sit after the slip: each rider pays their own
   share through a local gateway such as PayHere, with the server signing the request and recording a

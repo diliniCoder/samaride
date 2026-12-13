@@ -30,6 +30,18 @@ portal. It does not say who rode together, so it is used only for realistic trip
 
 The CSV is not committed (see `.gitignore`), because it is large and belongs to the City of Chicago.
 
+## Real ride-sharing demand (Chicago)
+
+`npm run evaluate:chicago` runs `chicago-pooling.mjs`. Instead of simulated co-riders it uses every Chicago
+ride-hail trip on 16 Oct 2019, 7-10 am, whose rider agreed to share (5,733 trips), and lets the fare engine's
+`tryJoin` decide who rides together within each 15-minute window. It also compares SamaRide's split with an
+equal split and a by-distance split on the same rides. Results: [CHICAGO_RESULTS.md](CHICAGO_RESULTS.md).
+
+The input file `data/chicago_shared_authorized_2019-10-16_0700-1000.csv` is not committed. To rebuild it, query
+the "Transportation Network Providers - Trips" dataset (`m6dm-c72p`) on data.cityofchicago.org for
+`shared_trip_authorized = true` between 2019-10-16 07:00 and 09:59, and keep these columns: start minute after
+7:00, trip seconds, trip miles, pickup and drop-off centroid latitude/longitude, fare, trips pooled.
+
 ## Rates
 
 Tuk: Rs 110 for the first km and Rs 90 per km after, the Western Province meter rate from 24 March 2026.

@@ -12,6 +12,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w @samaride/web",
     "evaluate": "tsx evaluation/simulate.ts",
+    "evaluate:chicago": "node evaluation/chicago-pooling.mjs",
     "vercel-build": "node scripts/vercel-build.mjs"
   },
   "devDependencies": {

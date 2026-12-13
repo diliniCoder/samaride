@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "source": "City of Chicago, Transportation Network Providers - Trips (data.cityofchicago.org, dataset m6dm-c72p)",
+    "day": "Wednesday 16 October 2019, 7:00-10:00 am",
+    "sharedAuthorized": 5733,
+    "usable": 5348,
+    "pooledInReality": 3791,
+    "detourFactor": 1.46,
+    "medianTripKm": 6.9,
+    "seed": 2026
+  },
+  "results": [
+    {
+      "vehicle": "Tuk",
+      "seats": 3,
+      "requests": 5348,
+      "sharedRides": 1578,
+      "ridersWhoShared": 4138,
+      "sharedPercent": 77.4,
+      "avgGroup": 2.6,
+      "vehicleKmSavedPercent": 25.7,
+      "vehiclesSaved": 2560,
+      "saving": {
+        "median": 38.7,
+        "p10": 9.5,
+        "min": 0.1
+      },
+      "extraDistance": {
+        "median": 2.7,
+        "p90": 12.2,
+        "max": 20
+      },
+      "driverOverMeter": {
+        "median": 3.5,
+        "min": 0.5
+      },
+      "checks": {
+        "rule1Broken": 0,
+        "rule2Broken": 0,
+        "sumBroken": 0
+      },
+      "otherRules": {
+        "equalSplitRidersPayingMoreThanSolo": 1195,
+        "equalSplitPercent": 28.9,
+        "distanceSplitRidersPayingMoreThanSolo": 0,
+        "distanceSplitPercent": 0
+      },
+      "refusals": {
+        "off-route": 124792,
+        "detour": 9160,
+        "no-saving": 2188,
+        "raises-price": 272
+      }
+    },
+    {
+      "vehicle": "Mini car",
+      "seats": 4,
+      "requests": 5348,
+      "sharedRides": 1379,
+      "ridersWhoShared": 4275,
+      "sharedPercent": 79.9,
+      "avgGroup": 3.1,
+      "vehicleKmSavedPercent": 28.7,
+      "vehiclesSaved": 2896,
+      "saving": {
+        "median": 45.8,
+        "p10": 9.2,
+        "min": 0.2
+      },
+      "extraDistance": {
+        "median": 3,
+        "p90": 12.8,
+        "max": 20
+      },
+      "driverOverMeter": {
+        "median": 3.2,
+        "min": 0.5
+      },
+      "checks": {
+        "rule1Broken": 0,
+        "rule2Broken": 0,
+        "sumBroken": 0
+      },
+      "otherRules": {
+        "equalSplitRidersPayingMoreThanSolo": 1150,
+        "equalSplitPercent": 26.9,
+        "distanceSplitRidersPayingMoreThanSolo": 0,
+        "distanceSplitPercent": 0
+      },
+      "refusals": {
+        "off-route": 134304,
+        "detour": 10511,
+        "no-saving": 1394,
+        "raises-price": 266
+      }
+    },
+    {
+      "vehicle": "Car",
+      "seats": 4,
+      "requests": 5348,
+      "sharedRides": 1378,
+      "ridersWhoShared": 4279,
+      "sharedPercent": 80,
+      "avgGroup": 3.1,
+      "vehicleKmSavedPercent": 28.9,
+      "vehiclesSaved": 2901,
+      "saving": {
+        "median": 45.9,
+        "p10": 9.3,
+        "min": 0.3
+      },
+      "extraDistance": {
+        "median": 3,
+        "p90": 12.9,
+        "max": 20
+      },
+      "driverOverMeter": {
+        "median": 3.3,
+        "min": 0.5
+      },
+      "checks": {
+        "rule1Broken": 0,
+        "rule2Broken": 0,
+        "sumBroken": 0
+      },
+      "otherRules": {
+        "equalSplitRidersPayingMoreThanSolo": 1144,
+        "equalSplitPercent": 26.7,
+        "distanceSplitRidersPayingMoreThanSolo": 2,
+        "distanceSplitPercent": "<0.1"
+      },
+      "refusals": {
+        "off-route": 135225,
+        "detour": 10561,
+        "no-saving": 1367,
+        "raises-price": 260
+      }
+    }
+  ],
+  "sensitivity": [
+    {
+      "vehicle": "Tuk",
+      "seats": 3,
+      "requests": 5348,
+      "sharedRides": 1578,
+      "ridersWhoShared": 4109,
+      "sharedPercent": 76.8,
+      "avgGroup": 2.6,
+      "vehicleKmSavedPercent": 24.9,
+      "vehiclesSaved": 2531,
+      "saving": {
+        "median": 35,
+        "p10": 8.2,
+        "min": 0.3
+      },
+      "extraDistance": {
+        "median": 3.7,
+        "p90": 13.5,
+        "max": 19.9
+      },
+      "driverOverMeter": {
+        "median": 3.4,
+        "min": 0.7
+      },
+      "checks": {
+        "rule1Broken": 0,
+        "rule2Broken": 0,
+        "sumBroken": 0
+      },
+      "otherRules": {
+        "equalSplitRidersPayingMoreThanSolo": 1201,
+        "equalSplitPercent": 29.2,
+        "distanceSplitRidersPayingMoreThanSolo": 1,
+        "distanceSplitPercent": "<0.1"
+      },
+      "refusals": {
+        "off-route": 132180,
+        "detour": 9905,
+        "no-saving": 670,
+        "raises-price": 651
+      }
+    },
+    {
+      "vehicle": "Car",
+      "seats": 4,
+      "requests": 5348,
+      "sharedRides": 1490,
+      "ridersWhoShared": 4289,
+      "sharedPercent": 80.2,
+      "avgGroup": 2.9,
+      "vehicleKmSavedPercent": 27.3,
+      "vehiclesSaved": 2799,
+      "saving": {
+        "median": 40,
+        "p10": 7.8,
+        "min": 0.1
+      },
+      "extraDistance": {
+        "median": 4.3,
+        "p90": 14.5,
+        "max": 20
+      },
+      "driverOverMeter": {
+        "median": 3.1,
+        "min": 0.6
+      },
+      "checks": {
+        "rule1Broken": 0,
+        "rule2Broken": 0,
+        "sumBroken": 0
+      },
+      "otherRules": {
+        "equalSplitRidersPayingMoreThanSolo": 1161,
+        "equalSplitPercent": 27.1,
+        "distanceSplitRidersPayingMoreThanSolo": 12,
+        "distanceSplitPercent": 0.3
+      },
+      "refusals": {
+        "off-route": 154466,
+        "detour": 12710,
+        "no-saving": 247,
+        "raises-price": 659
+      }
+    }
+  ]
+}
